@@ -1,4 +1,4 @@
-"""Check SDD: Validación de la arquitectura OpenSpec (modules, changes, archive, templates)."""
+"""Check SDD: Validación estructural OpenSpec + Spec Anchor (modules, changes, archive, templates)."""
 
 import re
 import time
@@ -27,12 +27,50 @@ REQUIRED_TEMPLATES = {
     "tasks.template.md",
 }
 
+RANGE_RULE_RE = re.compile(r"\b(BR|CT)-[A-Z0-9_-]*\d+\.\.\d+")
+PLACEHOLDER_RE = re.compile(r"\bTODO\b|\[COMPLETAR", re.IGNORECASE)
+
+CANONICAL_SECTIONS: list[tuple[str, str, re.Pattern[str]]] = [
+    (
+        "Propósito",
+        "SDD-MODULE-MISSING-PURPOSE",
+        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Prop[oó]sito\b", re.IGNORECASE | re.MULTILINE),
+    ),
+    (
+        "Contratos",
+        "SDD-MODULE-MISSING-CONTRACTS",
+        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Contratos\b", re.IGNORECASE | re.MULTILINE),
+    ),
+    (
+        "Reglas de Negocio",
+        "SDD-MODULE-MISSING-RULES",
+        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Reglas\s+de\s+Negocio\b", re.IGNORECASE | re.MULTILINE),
+    ),
+    (
+        "Flujos",
+        "SDD-MODULE-MISSING-FLOWS",
+        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Flujos\b", re.IGNORECASE | re.MULTILINE),
+    ),
+]
+
 
 def _frontmatter_value(content: str, key: str) -> str | None:
     match = re.search(rf"^{re.escape(key)}:\s*(.+)$", content, re.MULTILINE)
     if not match:
         return None
     return match.group(1).strip().strip("\"'")
+
+
+def _has_implementation_map(content: str, map_heading: str) -> bool:
+    if re.search(rf"^#{{1,6}}\s+(?:\d+\.\s*)?{re.escape(map_heading)}\b", content, re.IGNORECASE | re.MULTILINE):
+        return True
+    return bool(
+        re.search(
+            r"^#{1,6}\s+(?:\d+\.\s*)?Mapa\s+de\s+Implementaci[oó]n\b",
+            content,
+            re.IGNORECASE | re.MULTILINE,
+        )
+    )
 
 
 def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheckResult:
@@ -101,7 +139,7 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
     known_modules: set[str] = set()
 
     if modules_dir.is_dir():
-        for mod_file in modules_dir.glob("*.md"):
+        for mod_file in sorted(modules_dir.glob("*.md")):
             if mod_file.name in {"README.md", "INDEX.md"} or mod_file.name.startswith("."):
                 continue
 
@@ -118,36 +156,61 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                 )
                 continue
 
+            # 3a. Cabecera YAML obligatoria
             mod_id = _frontmatter_value(content, "module_id")
-            if not mod_id:
+            if not mod_id or not mod_id.startswith("MOD-"):
                 violations.append(
                     ValidationViolation(
                         component="sdd",
                         file_path=mod_file,
                         rule_id="SDD-MODULE-MISSING-ID",
-                        message=f"El módulo '{mod_file.name}' no declara 'module_id' en su cabecera.",
+                        message=f"El módulo '{mod_file.name}' debe declarar 'module_id: MOD-*' en su cabecera.",
                         severity="ERROR",
                     )
                 )
             else:
                 known_modules.add(mod_id)
 
+            for req_key in ("target_path", "version", "last_updated"):
+                if not _frontmatter_value(content, req_key):
+                    violations.append(
+                        ValidationViolation(
+                            component="sdd",
+                            file_path=mod_file,
+                            rule_id="SDD-MODULE-MISSING-METADATA",
+                            message=f"El módulo '{mod_file.name}' no declara '{req_key}' en su cabecera YAML.",
+                            severity="ERROR",
+                        )
+                    )
+
             target_path_str = _frontmatter_value(content, "target_path")
             if target_path_str:
                 target_p = workspace_root / target_path_str.strip().strip("\"'")
-                # Si el módulo está activo, advertir si la ruta no existe
                 if strict and not target_p.exists():
                     violations.append(
                         ValidationViolation(
                             component="sdd",
                             file_path=target_p,
                             rule_id="SDD-MODULE-TARGET-NOT-FOUND",
-                            message=f"La ruta declarada '{target_path_str}' para el módulo '{mod_file.name}' no existe.",
-                            severity="WARNING",
+                            message=f"La ruta declarada '{target_path_str}' para el módulo '{mod_file.name}' no existe en disco.",
+                            severity="ERROR",
                         )
                     )
 
-            if map_heading not in content:
+            # 3b. Las 5 secciones canónicas
+            for sec_name, rule_id, pattern in CANONICAL_SECTIONS:
+                if not pattern.search(content):
+                    violations.append(
+                        ValidationViolation(
+                            component="sdd",
+                            file_path=mod_file,
+                            rule_id=rule_id,
+                            message=f"El módulo '{mod_file.name}' no contiene la sección canónica '{sec_name}'.",
+                            severity="ERROR",
+                        )
+                    )
+
+            if not _has_implementation_map(content, map_heading):
                 violations.append(
                     ValidationViolation(
                         component="sdd",
@@ -158,10 +221,42 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                     )
                 )
 
+            # 3c. Prohibir rangos de reglas agrupadas (BR-001..010) y placeholders sin rellenar
+            quality_severity = "ERROR" if strict else "WARNING"
+            range_match = RANGE_RULE_RE.search(content)
+            if range_match:
+                violations.append(
+                    ValidationViolation(
+                        component="sdd",
+                        file_path=mod_file,
+                        rule_id="SDD-GROUPED-RULE-RANGE",
+                        message=(
+                            f"El módulo '{mod_file.name}' agrupa reglas en rango ('{range_match.group(0)}'). "
+                            "Declara cada regla BR-*/CT-* individualmente."
+                        ),
+                        severity=quality_severity,
+                    )
+                )
+
+            placeholder_match = PLACEHOLDER_RE.search(content)
+            if placeholder_match:
+                violations.append(
+                    ValidationViolation(
+                        component="sdd",
+                        file_path=mod_file,
+                        rule_id="SDD-UNFILLED-PLACEHOLDER",
+                        message=(
+                            f"El módulo '{mod_file.name}' contiene un placeholder sin rellenar "
+                            f"('{placeholder_match.group(0)}')."
+                        ),
+                        severity=quality_severity,
+                    )
+                )
+
     # 4. Auditar cambios activos en changes/
     changes_dir = sdd_dir / "changes"
     if changes_dir.is_dir():
-        for change_folder in changes_dir.iterdir():
+        for change_folder in sorted(changes_dir.iterdir()):
             if not change_folder.is_dir() or change_folder.name.startswith("."):
                 continue
 
@@ -181,14 +276,33 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
             else:
                 prop_content = proposal_file.read_text(encoding="utf-8", errors="ignore")
                 status = _frontmatter_value(prop_content, "status")
-                if status and status not in VALID_PROPOSAL_STATUSES:
+                if not status or status not in VALID_PROPOSAL_STATUSES:
                     violations.append(
                         ValidationViolation(
                             component="sdd",
                             file_path=proposal_file,
                             rule_id="SDD-PROPOSAL-INVALID-STATUS",
-                            message=f"Estado de propuesta '{status}' no válido. Permitidos: {', '.join(sorted(VALID_PROPOSAL_STATUSES))}.",
+                            message=(
+                                f"Estado de propuesta '{status}' no válido. "
+                                f"Permitidos: {', '.join(sorted(VALID_PROPOSAL_STATUSES))}."
+                            ),
                             severity="ERROR",
+                        )
+                    )
+
+                prop_module = _frontmatter_value(prop_content, "module")
+                is_new_module = bool(re.search(r"nuevo\s+m[oó]dulo|\[\+\]\s*M[oó]dulo", prop_content, re.IGNORECASE))
+                if prop_module and known_modules and prop_module not in known_modules and not is_new_module:
+                    violations.append(
+                        ValidationViolation(
+                            component="sdd",
+                            file_path=proposal_file,
+                            rule_id="SDD-PROPOSAL-UNKNOWN-MODULE",
+                            message=(
+                                f"La propuesta '{change_folder.name}' referencia el módulo '{prop_module}', "
+                                "que no existe en modules/."
+                            ),
+                            severity="ERROR" if strict else "WARNING",
                         )
                     )
 
@@ -199,6 +313,16 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                         file_path=tasks_file,
                         rule_id="SDD-CHANGE-MISSING-TASKS",
                         message=f"El cambio '{change_folder.name}' carece de 'tasks.md'.",
+                        severity="ERROR",
+                    )
+                )
+            elif not tasks_file.read_text(encoding="utf-8", errors="ignore").strip():
+                violations.append(
+                    ValidationViolation(
+                        component="sdd",
+                        file_path=tasks_file,
+                        rule_id="SDD-CHANGE-EMPTY-TASKS",
+                        message=f"El archivo 'tasks.md' de '{change_folder.name}' está vacío.",
                         severity="ERROR",
                     )
                 )

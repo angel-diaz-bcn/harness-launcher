@@ -1,4 +1,4 @@
-"""Data models for OpenSpec sync-sdd."""
+"""Data models for OpenSpec + Spec Anchor sync-sdd."""
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,15 +15,29 @@ class SddSyncItem(BaseModel):
     details: str = ""
     pending_tasks: int = 0
     completed_tasks: int = 0
+    drift_detected: bool = False
+    drift_reason: str = ""
+    missing_map_paths: list[str] = Field(default_factory=list)
+    missing_symbols: list[str] = Field(default_factory=list)
+    orphan_anchors: list[dict[str, str]] = Field(default_factory=list)
+    unanchored_rules: list[str] = Field(default_factory=list)
 
 
 class SddSyncReport(BaseModel):
     model_config = ConfigDict(frozen=True)
 
+    modules_checked: int
     total_modules: int
     total_changes: int
     present: int
     pending: int
     diverged: int
+    drift_detected: bool = False
+    drift_modules: list[str] = Field(default_factory=list)
+    missing_map_paths: list[dict[str, str]] = Field(default_factory=list)
+    missing_symbols: list[dict[str, str]] = Field(default_factory=list)
+    orphan_anchors: list[dict[str, str]] = Field(default_factory=list)
+    unanchored_rules: list[dict[str, str]] = Field(default_factory=list)
+    pending_changes: list[dict[str, object]] = Field(default_factory=list)
     items: list[SddSyncItem] = Field(default_factory=list)
     is_successful: bool = True

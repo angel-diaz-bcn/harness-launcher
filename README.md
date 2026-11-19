@@ -3,7 +3,7 @@
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-Passing-2ea44f?logo=github-actions&logoColor=white)](.github/workflows/harness-ci.yml)
 [![GitLab CI](https://img.shields.io/badge/GitLab_CI-Ready-fc6d26?logo=gitlab&logoColor=white)](.gitlab-ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)](requirements.txt)
-[![Methodology](https://img.shields.io/badge/Methodology-OpenSpec-purple)](docs/05-sdd.md)
+[![Methodology](https://img.shields.io/badge/Methodology-OpenSpec_%2B_Spec_Anchor-purple)](docs/05-sdd.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **Español** | [English](README.en.md)
@@ -39,7 +39,7 @@ Cuando se trabaja con modelos de IA (Antigravity, Claude, Cline, Roo-Code, Curso
 
 El **arnés de IA** es el sistema de contención, contexto y validación que rodea al agente:
 - **No es un prompt:** es un conjunto de archivos normativos, contratos de límites de escritura y scripts ejecutables que auditan el código en cada paso.
-- **OpenSpec-First (Delta-Driven Development):** se prohíbe programar nuevas features sin una propuesta previa aislada en `changes/` consolidada en su módulo vivo maestro, habilitando a su vez un canal *Fast-Path* para bugfixes y parches de <3 archivos.
+- **OpenSpec + Spec Anchor (SDD Anchor):** las especificaciones en `.ai-harness/sdd/modules/*.md` no son documentos estáticos *spec-first*, sino una **verdad viva con trazabilidad 100% bidireccional** (`spec ↔ código`) mantenida al día en todo momento: hashes (`sync-state.json`), rutas reales en `Mapa de Implementación` y anclas semánticas `@sdd` colocadas en el código fuente (`// @sdd BR-01`, `# @sdd CT-01`) por el desarrollador o agente, con canal *Fast-Path* sincronizable para parches de <3 archivos.
 - **Verificación determinista:** el código no se aprueba por "opinión", sino porque supera puertas de validación automatizadas en Python.
 
 ---
@@ -108,8 +108,8 @@ flowchart TD
 - **`harness.config.yaml`:** es la **única fuente de verdad estructural**. Ningún script asume nombres de carpetas ni prefijos: todo se lee de este archivo.
 - **`.ai-harness/context/`:** 12 documentos normativos que definen identidad, arquitectura, estándares de código, pruebas, privacidad y framework SDD.
 - **`.ai-harness/scopes/`:** fronteras modulares (`block_*.md`). Cada módulo define qué rutas posee, cuáles le están prohibidas y qué API pública expone.
-- **`.ai-harness/sdd/`:** arquitectura OpenSpec con módulos vivos consolidados (`modules/`), propuestas activas (`changes/`) y memoria histórica (`archive/`) con trazabilidad completa:  
-  `FR-* (Requisito) → CT-* (Contrato) → archivo::símbolo → TC-* (Prueba)`.
+- **`.ai-harness/sdd/`:** arquitectura **OpenSpec + Spec Anchor** con módulos vivos consolidados (`modules/`, incluyendo módulos core/motores/stores `MOD-*-engine`), propuestas activas (`changes/`) y memoria histórica (`archive/`), con trazabilidad bidireccional completa:  
+  `MOD-* (Spec viva) ↔ CT-* / BR-* [CRITICAL] ↔ @sdd (ancla en código) ↔ Mapa de Implementación ↔ Pruebas`.
 
 ---
 
@@ -223,15 +223,15 @@ python .ai-harness/skills/harness-validator/runner.py
 # 2. Valida linters, arquitectura, inmutabilidad, tokens y dependencias prohibidas
 python .ai-harness/skills/preflight/runner.py
 
-# 3. Valida sincronización criptográfica entre specs aprobadas y código real
-python .ai-harness/skills/sync-sdd/runner.py
+# 3. Valida sincronización criptográfica (Spec Anchor), Mapa de Implementación y anclas @sdd
+python .ai-harness/skills/sync-sdd/runner.py --check
 ```
 
 | Puerta | Qué audita | Criterio de fallo |
 |---|---|---|
-| **`harness-validator`** | Integridad del arnés | Documentos ausentes, tags `<PROYECTO>` sin rellenar, specs sin historia BDD o frontmatter inválido. |
+| **`harness-validator`** | Integridad del arnés | Documentos ausentes, tags `<PROYECTO>` sin rellenar, módulos sin las 5 secciones, rangos `BR-001..010` o frontmatter inválido. |
 | **`preflight`** | Calidad del código fuente | Fallo de pruebas, imports cruzados entre features privadas, uso de `any`/`dynamic`, estilos literales o paquetes vetados. |
-| **`sync-sdd`** | Alineación spec ↔ código | Módulos vivos cuyo target no existe en disco (`MISSING`), código que diverge de la baseline (`DIVERGED`) o propuestas con tareas pendientes. |
+| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas rotas en `Mapa de Implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla en código (`SDD-UNANCHORED-SPEC`, fallo en `--strict`) o tareas pendientes en `changes/`. |
 
 ---
 

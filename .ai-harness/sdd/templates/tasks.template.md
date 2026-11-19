@@ -14,13 +14,16 @@
 - [ ] Commit documental: `docs(specs): consolidar [slug-del-cambio]`.
 
 ## 3. Fase de Implementación de Código
-- [ ] Actualizar interfaces y contratos en el código fuente.
-- [ ] Implementar la lógica de negocio y flujos correspondientes.
-- [ ] Actualizar el `Mapa de implementación` en el módulo maestro.
+- [ ] Actualizar interfaces y contratos `CT-*` en el código fuente.
+- [ ] Añadir/actualizar anclas `@sdd` en código para todas las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` afectados.
+- [ ] Eliminar anclas `@sdd` de reglas/contratos deprecados (`[-]`) para evitar huérfanos.
+- [ ] Actualizar el `Mapa de Implementación` en el módulo maestro con rutas y símbolos reales.
 
 ## 4. Fase de Pruebas y Validación Determinista
 - [ ] Escribir o actualizar pruebas unitarias para los nuevos contratos.
 - [ ] Ejecutar suite de tests del proyecto y verificar 100% verde.
-- [ ] Ejecutar `preflight` del arnés.
-- [ ] Ejecutar `sync-sdd` y comprobar cero deriva.
-
+- [ ] Verificar que todas las rutas del `Mapa de Implementación` existen en disco.
+- [ ] Verificar que no existen anclas `@sdd` huérfanas tras deprecaciones o renombrados.
+- [ ] Ejecutar `preflight` del arnés (`python .ai-harness/skills/preflight/runner.py`).
+- [ ] Ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check` y comprobar cero deriva.
+- [ ] Actualizar línea base tras consolidar: `python .ai-harness/skills/sync-sdd/runner.py --baseline`.

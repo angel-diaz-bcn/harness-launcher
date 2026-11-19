@@ -62,12 +62,12 @@ Si falta cualquier pieza para la tarea, el agente se detiene y lo dice.
 
 1. `context/` y `scopes/`.
 2. Módulo vivo consolidado en `modules/` y propuesta activa en `changes/`.
-3. Contratos y código.
+3. Contratos, anclas `@sdd` y código.
 4. Documentación auxiliar.
 
-Si el código contradice la spec del módulo, el código está mal. Si el módulo contradice el
-contexto, el módulo está mal. La contradicción no se resuelve inventando una
-tercera regla.
+Si el código contradice la spec del módulo, el código está mal (o, en `Fast-Path`, debe actualizarse la spec y refrescar el baseline si el cambio es legítimo). Si el módulo contradice el contexto, el módulo está mal. La contradicción no se resuelve inventando una tercera regla.
+
+Todo store global, motor de cálculo, algoritmo de dominio o capa de persistencia compleja debe tener su propio módulo vivo (`MOD-<nombre>-engine.md` o `MOD-<capa>.md`) en `modules/`.
 
 ## 6. Convenciones de nombre
 
@@ -97,7 +97,7 @@ externos no declarados.
 |---|---|---|
 | `harness-validator` | Estructura del arnés: contexto, scopes, memoria, SDD, skills | Antes de cerrar cualquier cambio |
 | `preflight` | Código, arquitectura, contratos, tokens y dependencias | Antes de cerrar cambios de producto |
-| `sync-sdd` | Módulo vivo ↔ target ↔ tareas completadas en changes/ | Antes de publicar o cerrar un cambio |
+| `sync-sdd` | Spec Anchor: hashes spec ↔ target, `Mapa de Implementación`, anclas `@sdd` y tareas en `changes/` | Antes de publicar, cerrar un cambio o tras un `Fast-Path` |
 | `git-publish` | Ambas puertas antes de publicar | Solo bajo petición explícita |
 
 Un fallo de validación no se ignora ni se desactiva: se corrige la causa raíz.
@@ -124,10 +124,10 @@ Un fallo de validación no se ignora ni se desactiva: se corrige la causa raíz.
 
 - [ ] `harness-validator` devuelve exit code 0.
 - [ ] `preflight` devuelve exit code 0 o un warning justificado.
-- [ ] `sync-sdd` audita módulos vivos y tareas en curso sin divergencias.
+- [ ] `sync-sdd --check` audita módulos vivos, rutas del mapa, anclas `@sdd` sin huérfanos y tareas en curso sin divergencias (y se actualiza `--baseline` al cerrar).
 - [ ] Cada skill tiene manifiesto, runner, documentación y registro.
 - [ ] Cada scope apunta a una ruta existente declarada en la configuración y declara rutas prohibidas.
-- [ ] Cada módulo vivo en `modules/` tiene `module_id`, `target_path`, `scope` y `Mapa de implementación`.
+- [ ] Cada módulo vivo en `modules/` tiene `module_id`, `target_path`, `scope`, `version`, `last_updated`, las 5 secciones canónicas y `Mapa de Implementación` con rutas reales.
 - [ ] Las propuestas en curso tienen `proposal.md` y `tasks.md` sin tareas incompletas al cerrar.
 - [ ] No hay referencias al proyecto anterior ni a sus tecnologías.
 - [ ] No hay dos fuentes de verdad para la misma regla.

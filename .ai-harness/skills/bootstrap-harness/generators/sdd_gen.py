@@ -141,8 +141,8 @@ last_updated: "{today}"
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-- **BR-CORE-01:** Cero excepciones no tipadas escapan a módulos de negocio. Todo error transitorio o fatal se encapsula en una jerarquía de error conocida.
-- **BR-CORE-02:** Los clientes de red y persistencia no abren conexiones sin límite; deben declarar un pool finito y un timeout estricto.
+- **BR-CORE-01** `[CRITICAL]`: Cero excepciones no tipadas escapan a módulos de negocio. Todo error transitorio o fatal se encapsula en una jerarquía de error conocida.
+- **BR-CORE-02** `[WARNING]`: Los clientes de red y persistencia no abren conexiones sin límite; deben declarar un pool finito y un timeout estricto.
 
 ---
 
@@ -269,8 +269,8 @@ Es la autoridad funcional responsable de **{desc}** dentro de `{m.identity.name}
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-- **BR-{scope.name.upper()}-01:** {br_1}
-- **BR-{scope.name.upper()}-02:** {br_2}
+- **BR-{scope.name.upper()}-01** `[CRITICAL]`: {br_1}
+- **BR-{scope.name.upper()}-02** `[WARNING]`: {br_2}
 
 ---
 
@@ -345,12 +345,23 @@ Concentra la experiencia gráfica, los componentes reutilizables, la maquetació
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-- **BR-UI-01:** Prohibido el uso de estilos HEX o tamaños en píxeles no declarados en `tokens.json`.
-- **BR-UI-02:** Los componentes deben ser 100% accesibles con contraste AA verificado.
+- **BR-UI-01** `[CRITICAL]`: Prohibido el uso de estilos HEX o tamaños en píxeles no declarados en `tokens.json`.
+- **BR-UI-02** `[WARNING]`: Los componentes deben ser 100% accesibles con contraste AA verificado.
 
 ---
 
-## 4. Mapa de implementación
+## 4. Flujos y Procesos Clave
+
+```mermaid
+sequenceDiagram
+    User->>View: Interactúa con componente
+    View->>ThemeTokens: Resuelve tokens de diseño
+    View-->>User: Renderiza estado (default/hover/focus/disabled)
+```
+
+---
+
+## 5. Mapa de Implementación
 
 | Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas Unitarias |
 |---|---|---|---|

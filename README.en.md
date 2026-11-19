@@ -3,7 +3,7 @@
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-Passing-2ea44f?logo=github-actions&logoColor=white)](.github/workflows/harness-ci.yml)
 [![GitLab CI](https://img.shields.io/badge/GitLab_CI-Ready-fc6d26?logo=gitlab&logoColor=white)](.gitlab-ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)](requirements.txt)
-[![Methodology](https://img.shields.io/badge/Methodology-OpenSpec-purple)](docs/05-sdd.md)
+[![Methodology](https://img.shields.io/badge/Methodology-OpenSpec_%2B_Spec_Anchor-purple)](docs/05-sdd.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Español](README.md) | **English**
@@ -39,7 +39,7 @@ When collaborating with autonomous AI models (Antigravity, Claude, Cline, Roo-Co
 
 The **AI Harness** is the containment, contextualization, and validation system surrounding the agent:
 - **It is not a prompt:** It is a cohesive system of normative documents, contractual write-boundary scopes, and deterministic Python validation scripts.
-- **OpenSpec-First (Delta-Driven Development):** Writing new production code is prohibited without an isolated change proposal in `changes/` consolidated into its living module spec, featuring a dedicated **Fast-Path** tier for minor bugfixes (<3 files).
+- **OpenSpec + Spec Anchor (SDD Anchor):** specifications in `.ai-harness/sdd/modules/*.md` are not static *spec-first* docs—they are **living truth with 100% bidirectional traceability** (`spec ↔ code`) kept in sync at all times: hashes (`sync-state.json`), real disk paths in `Mapa de Implementación`, and `@sdd` semantic anchors placed directly in source code (`// @sdd BR-01`, `# @sdd CT-01`) by the developer or agent, with a syncable **Fast-Path** tier for minor bugfixes (<3 files).
 - **Deterministic verification:** Code approval is never based on LLM "opinion", but on whether it passes automated Python quality gates with `exit code 0`.
 
 ---
@@ -108,7 +108,7 @@ flowchart TD
 - **`harness.config.yaml`:** The **single source of structural truth**. No script hardcodes paths or feature prefixes; everything is declared here.
 - **`.ai-harness/context/`:** 12 normative documents defining system identity, architecture, coding standards, testing guidelines, and security policies.
 - **`.ai-harness/scopes/`:** Contractual boundaries (`block_*.md`). Each scope specifies which directories it owns, which are strictly forbidden, and which public APIs it exposes.
-- **`.ai-harness/sdd/`:** OpenSpec architecture with living consolidated modules (`modules/`), active proposal deltas (`changes/`), and immutable historical memory (`archive/`).
+- **`.ai-harness/sdd/`:** **OpenSpec + Spec Anchor** subsystem with living consolidated modules (`modules/`, including core/engine/store specs `MOD-*-engine`), active proposal deltas (`changes/`), and immutable historical memory (`archive/`), with full bidirectional traceability: `MOD-* ↔ CT-* / BR-* [CRITICAL] ↔ @sdd ↔ Implementation Map ↔ Tests`.
 
 ---
 
@@ -224,15 +224,15 @@ python .ai-harness/skills/harness-validator/runner.py
 # 2. Audits linters, architectural boundaries, immutability, tokens, and packages
 python .ai-harness/skills/preflight/runner.py --strict
 
-# 3. Audits cryptographic synchronization between living modules, active tasks, and code
-python .ai-harness/skills/sync-sdd/runner.py
+# 3. Audits cryptographic synchronization (Spec Anchor), Implementation Map paths, and @sdd anchors
+python .ai-harness/skills/sync-sdd/runner.py --check
 ```
 
 | Quality Gate | What it Audits | Failure Condition |
 |---|---|---|
-| **`harness-validator`** | Harness structural integrity | Missing context docs, unreplaced placeholders, or invalid frontmatter. |
+| **`harness-validator`** | Harness structural integrity | Missing context docs, unreplaced placeholders, missing 5 canonical module sections, grouped `BR-001..010` ranges, or invalid frontmatter. |
 | **`preflight`** | Source code & architecture quality | Test failures, cross-feature private imports, `any`/`dynamic` leakage, or hardcoded UI literals. |
-| **`sync-sdd`** | OpenSpec ↔ Code alignment | Living module targets missing on disk (`MISSING`), baseline divergences (`DIVERGED`), or active proposals with uncompleted tasks. |
+| **`sync-sdd`** | Bidirectional Spec Anchor (Spec ↔ Code) | Living module targets missing (`MISSING`), spec/code hash drift (`DIVERGED`), broken `Mapa de Implementación` paths, orphan `@sdd` anchors (`SDD-ORPHAN-ANCHOR`), unanchored `BR-*` rules (`CRITICAL`/`WARNING`/`INFO`) or `CT-*` contracts (`SDD-UNANCHORED-SPEC`, failing in `--strict`), or uncompleted tasks in `changes/`. |
 
 ---
 

@@ -15,6 +15,7 @@ last_updated: "YYYY-MM-DD"
 ## 1. Propósito y Responsabilidades
 
 > Resumen conciso (1-2 párrafos) de la función de este módulo, qué problema resuelve y qué fronteras respeta.
+> Si es un store global, motor de cálculo o capa de persistencia compleja, documentarlo aquí como módulo dedicado (`MOD-<nombre>-engine`).
 
 ### Lo que hace
 - Responsabilidad 1.
@@ -24,17 +25,22 @@ last_updated: "YYYY-MM-DD"
 - Responsabilidad delegada en otro módulo (ej. `MOD-auth`).
 - Prohibición arquitectónica específica.
 
+### Dependencias explícitas
+- Módulos o stores consumidos: `MOD-[dependencia]` (indicar motivo o contrato consumido; si no tiene, indicar `Ninguna`).
+
 ---
 
 ## 2. Contratos y Tipos Públicos (CT-*)
 
-> Contratos e interfaces que este módulo expone al resto del sistema.
+> Contratos e interfaces reales que este módulo expone al resto del sistema.
+> **Regla:** Usar firmas fieles a los tipos/interfaces reales del código fuente (prohibido inventar pseudocódigo o símbolos inexistentes).
 
 ### CT-01: [Nombre del Contrato o Interfaz]
 - **Símbolo / Archivo:** `src/.../nombre_archivo.ext::Simbolo`
+- **Ancla en código:** `@sdd CT-01`
 - **Firma / Estructura:**
   ```typescript
-  // o Dart / Python
+  // o Dart / Python (fiel al tipo real en disco)
   interface NombreContrato {
     id: string;
     // ...
@@ -47,16 +53,19 @@ last_updated: "YYYY-MM-DD"
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-> Reglas no negociables que el código debe respetar en todo momento.
+> Reglas individuales con severidad explícita (`[CRITICAL]`, `[WARNING]`, `[INFO]`).
+> **Prohibido agrupar rangos** (ej. nunca escribir `BR-001..010`): cada regla debe ser individual para admitir deltas `[+]` / `[~]` / `[-]` y anclas `@sdd`.
+> Todas las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` deben contar con su ancla `@sdd` en código (`// @sdd BR-01` o `# @sdd BR-01`).
 
-- **BR-01:** Descripción de la regla de negocio.
-- **BR-02:** Restricción de estado o validación crítica.
+- **BR-01** `[CRITICAL]`: Descripción verificable de la regla de negocio crítica.
+- **BR-02** `[WARNING]`: Restricción operativa o validación recomendada.
+- **BR-03** `[INFO]`: Comportamiento informativo o convención de dominio.
 
 ---
 
 ## 4. Flujos y Procesos Clave
 
-> Descripción de los flujos de ejecución o cambios de estado internos del módulo (antiguos procesos PRC).
+> Descripción de los flujos de ejecución o cambios de estado internos del módulo.
 
 ### Flujo: [Nombre del Flujo Principal]
 ```mermaid
@@ -79,10 +88,9 @@ sequenceDiagram
 
 ## 5. Mapa de Implementación
 
-> Símbolos y archivos reales en disco que materializan esta especificación.
+> Rutas exactas en disco, símbolos exportados reales y archivo de pruebas asociado. `sync-sdd` verifica que estas rutas existan en el repositorio.
 
-| Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas Unitarias |
+| Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas / Verificación |
 |---|---|---|---|
 | CT-01 | `NombreClase` | `src/domain/nombre.ext` | `test/domain/nombre_test.ext` |
 | Flujo Principal | `ejecutarOperacion` | `src/application/operacion.ext` | `test/application/operacion_test.ext` |
-

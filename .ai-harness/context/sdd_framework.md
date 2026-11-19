@@ -1,45 +1,92 @@
-# Framework SDD y gobernanza OpenSpec
+# Framework SDD y gobernanza OpenSpec + Spec Anchor
 
-## 1. Protocolo OpenSpec-First (Delta-Driven Development)
+## 1. OpenSpec + Spec Anchor (SDD Anchor)
 
-Ninguna funcionalidad o modificación de reglas se programa sin una propuesta aislada previa en `.ai-harness/sdd/changes/`.
+A diferencia de un enfoque *Spec-first* tradicional (donde la especificación se redacta únicamente al inicio y luego queda obsoleta respecto al código), este arnés implementa **OpenSpec + Spec Anchor**:
 
-> **Regla de oro:** primero se propone el delta aislado, después se revisa en 2 minutos, después se consolida en el módulo vivo, después se implementa el código y finalmente se audita de forma determinista.
-
-Flujo unidireccional obligatorio:
-
-1. **Propuesta (Delta):** se genera `changes/<id>/proposal.md` y `tasks.md` indicando qué añade (`+`), modifica (`~`) o depreca (`-`) del módulo maestro.
-2. **Revisión Humana:** el desarrollador valida el impacto conceptual sin sobrecarga cognitiva.
-3. **Consolidación:** se actualiza la verdad viva en `modules/<modulo>.md` y la propuesta se traslada a `archive/<id>/`.
-4. **Implementación:** el agente o programador implementa el código guiándose por el checklist de `tasks.md`.
-5. **Auditoría:** `sync-sdd` y `preflight` comprueban que no hay tareas pendientes ni divergencias de contratos.
+- La especificación en `.ai-harness/sdd/modules/*.md` es una **verdad viva**, versionada en Git y **anclada bidireccionalmente** al código fuente durante todo el ciclo de vida del proyecto.
+- Toda modificación de comportamiento, contrato o regla crítica mantiene paridad verificable entre tres planos:
+  1. **Spec viva (`modules/<modulo>.md`)**
+  2. **Código en disco y anclas semánticas (`@sdd`)**
+  3. **Línea base criptográfica (`.ai-harness/memory/sync-state.json`)**
 
 ---
 
-## 2. Gobernanza Graduada: Tres Niveles de Rigor
+## 2. Regla de Sincronización Bidireccional
 
-Para no ralentizar el desarrollo ágil ni obligar a redactar propuestas pesadas ante cambios triviales, el arnés define tres niveles:
+Ninguna funcionalidad o modificación de reglas se programa fuera de este protocolo:
+
+### Flujo `Standard` y `Core` (Spec → Consolidación → Código → Baseline)
+1. **Propuesta (Delta):** se genera `changes/<YYYY-MM>-<slug>/proposal.md` y `tasks.md` indicando qué añade (`[+]`), modifica (`[~]`) o depreca (`[-]`) del módulo maestro.
+2. **Revisión Humana:** el desarrollador valida el impacto conceptual, de contratos `CT-*` y de anclas `@sdd` sin sobrecarga cognitiva.
+3. **Consolidación:** se actualiza la verdad viva en `modules/<modulo>.md` y la propuesta se traslada a `archive/<YYYY-MM>-<slug>/` mediante `consolidate-change`.
+4. **Implementación:** se implementa el código guiándose por `tasks.md`, actualizando las anclas `@sdd` y el `Mapa de Implementación`.
+5. **Auditoría y Baseline:** se ejecutan `sync-sdd --check` y `preflight`, y tras validar el cierre se refresca la línea base con `sync-sdd --baseline`.
+
+### Flujo `Fast-Path` (Código <3 archivos / Hotfix → Auditoría → Spec → Baseline)
+Cuando un parche o hotfix modifica `<3` archivos de código primero:
+1. Es **obligatorio** ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check` para detectar si el cambio introduce deriva respecto a la spec.
+2. Si el hotfix altera algún contrato `CT-*`, regla de negocio `BR-*` o ruta del `Mapa de Implementación`, se debe actualizar el módulo vivo correspondiente en `modules/*.md` (y sus anclas `@sdd`).
+3. Finalmente se refresca la línea base con `python .ai-harness/skills/sync-sdd/runner.py --baseline`.
+
+---
+
+## 3. Gobernanza Graduada: Tres Niveles de Rigor
 
 | Nivel | Cuándo aplica | Requisito SDD | Verificación |
 |---|---|---|---|
-| **Fast-Path** | Parches, hotfixes, ajustes de <3 archivos | Sin propuesta formal | Test unitario + `preflight --tier fast` |
-| **Standard** | Nueva funcionalidad, cambio de regla o contrato | Propuesta OpenSpec completa | `propose-change` → `consolidate-change` → `preflight` + `sync-sdd` |
-| **Core** | Cambios estructurales, protocolo, persistencia | Propuesta OpenSpec + ADR | Estándar + Registro de ADR en `memory/adr/` |
+| **Fast-Path** | Parches, hotfixes, ajustes de <3 archivos | Sin propuesta formal; sincronizar spec si afecta `CT-*`/`BR-*`/rutas | Test unitario + `preflight --tier fast` + `sync-sdd --check` + `--baseline` |
+| **Standard** | Nueva funcionalidad, cambio de regla o contrato | Propuesta OpenSpec completa (`changes/`) | `propose-change` → `consolidate-change` → `preflight` + `sync-sdd --check` + `--baseline` |
+| **Core** | Cambios estructurales, arquitectura, protocolo, persistencia | Propuesta OpenSpec + ADR | Estándar + Registro de ADR en `memory/adr/` |
 
 ---
 
-## 3. Taxonomía de Directorios
+## 4. Cobertura de Módulos Core, Motores y Estado
+
+La arquitectura OpenSpec **no se limita a pantallas UI o endpoints**:
+
+- Los **stores globales**, **motores de cálculo**, **algoritmos de dominio**, **orquestadores/FSM** y **capas de persistencia complejas** deben contar con su propio módulo vivo dedicado en `.ai-harness/sdd/modules/` (por ejemplo, `MOD-<nombre>-engine.md` o `MOD-<capa>.md`).
+- Está prohibido ocultar reglas de negocio críticas o contratos de estado internos únicamente dentro de los módulos de UI o controladores que los consumen.
+
+---
+
+## 5. Convención Oficial de Anclas Semánticas (`@sdd`)
+
+Para vincular el código crítico directamente con su especificación viva sin contaminar el codebase, se define una sintaxis única, ligera y agnóstica de lenguaje:
+
+- **TS / JS / Dart / Go / C / Java / Rust:**
+  - `// @sdd BR-01`
+  - `// @sdd CT-01`
+- **Python / Shell / YAML:**
+  - `# @sdd BR-01`
+  - `# @sdd CT-01`
+- **Con ámbito explícito de módulo** (obligatorio si existe ambigüedad entre módulos que comparten un directorio):
+  - `// @sdd MOD-auth:BR-01`
+  - `# @sdd MOD-pricing-engine:CT-02`
+
+### Regla de higiene y responsabilidad bidireccional de anclas
+- Anclar **todas** las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos públicos `CT-*` del módulo vivo.
+- **Prohibido** anclar boilerplate, getters triviales, imports o ajustes visuales cosméticos sin regla asociada.
+- **`sync-sdd` no inserta comentarios `@sdd` automáticamente:** es responsabilidad explícita del agente o desarrollador colocar `// @sdd BR-XXX` / `# @sdd CT-XX` en la función, condicional o contrato que implementa cada regla o contrato durante la fase de implementación.
+- La trazabilidad es **100% bidireccional**:
+  - **Código → Spec (`SDD-ORPHAN-ANCHOR`):** si una regla o contrato se depreca (`[-]`) o renombra en la spec, su ancla en código debe eliminarse o actualizarse en el mismo cambio.
+  - **Spec → Código (`SDD-UNANCHORED-SPEC`):** toda regla `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y todo contrato `CT-*` declarado en `modules/*.md` debe tener al menos un comentario `@sdd <ID>` en su `target_path` (advertencia en `--check`; error bloqueante en `--strict` o si `sdd.require_all_anchors: true`).
+
+---
+
+## 6. Taxonomía de Directorios
 
 ```text
 .ai-harness/sdd/
-├── modules/                        # Verdad viva consolidada (Living Specs por capacidad)
-│   ├── README.md                   # Catálogo de módulos
-│   ├── auth.md                     # Contratos, invariantes y flujos de autenticación
+├── modules/                        # Verdad viva consolidada (Living Specs por capacidad y motor)
+│   ├── README.md                   # Catálogo de módulos (dominio, core, motores, UI)
+│   ├── core.md                     # Contratos base y utilidades transversales
+│   ├── <nombre>-engine.md          # Motores de cálculo, stores o persistencia compleja
 │   └── ...                         # Módulos del dominio
 ├── changes/                        # Propuestas activas (en revisión o implementación)
 │   └── [YYYY-MM]-[slug]/
-│       ├── proposal.md             # Delta de cambio
-│       └── tasks.md                # Checklist de tareas
+│       ├── proposal.md             # Delta de cambio (+ / ~ / -) e impacto en @sdd
+│       └── tasks.md                # Checklist de tareas y puertas deterministas
 ├── archive/                        # Histórico de cambios consolidados
 │   └── [YYYY-MM]-[slug]/           # Propuestas implementadas (inmutables)
 └── templates/                      # Plantillas canónicas
@@ -50,21 +97,22 @@ Para no ralentizar el desarrollo ágil ni obligar a redactar propuestas pesadas 
 
 ---
 
-## 4. Estructura de un Módulo Vivo (`modules/<modulo>.md`)
+## 7. Estructura de un Módulo Vivo (`modules/<modulo>.md`)
 
-Cada módulo agrupa en un único documento todo lo relativo a una capacidad:
-- **Metadatos:** ID (`MOD-slug`), responsable, ruta de código y scope asociado.
-- **Propósito y Responsabilidades:** Qué hace y qué tiene prohibido hacer.
-- **Contratos y Tipos Públicos (`CT-*`):** Interfaces que expone a otros módulos.
-- **Reglas de Negocio e Invariantes (`BR-*`):** Restricciones no negociables.
-- **Flujos y Procesos Clave:** Secuencias y transiciones de estado de este módulo.
-- **Mapa de Implementación:** Tabla con la correspondencia exacta entre contratos y rutas de código en disco.
+Cada módulo agrupa en un único documento todo lo relativo a una capacidad o motor:
+- **Cabecera YAML:** `module_id` (`MOD-*`), `name`, `target_path`, `scope`, `owner`, `version`, `last_updated`.
+- **1. Propósito y Responsabilidades:** *Lo que hace* y *Lo que NO hace (Fronteras explícitas)*, incluyendo dependencias con otros `MOD-*` o stores compartidos.
+- **2. Contratos y Tipos Públicos (`CT-*`):** Definiciones fieles a los tipos/interfaces reales del código e invariantes por contrato.
+- **3. Reglas de Negocio e Invariantes (`BR-*`):** Reglas individuales con severidad explícita (`CRITICAL`, `WARNING`, `INFO`). Prohibido agrupar rangos (ej. `BR-001..010`).
+- **4. Flujos y Procesos Clave:** Secuencias y transiciones de estado del módulo.
+- **5. Mapa de Implementación:** Tabla con rutas exactas en disco, símbolos exportados reales y archivo de test/verificación asociado.
 
 ---
 
-## 5. Auditoría Determinista (`sync-sdd`)
+## 8. Auditoría Determinista (`sync-sdd`)
 
-El runner `python .ai-harness/skills/sync-sdd/runner.py` audita:
-- Que los `target_path` de los módulos existen en disco.
-- Que no hay divergencias de hash entre el código implementado y la línea base.
-- Que en las propuestas en curso en `changes/` no quedan tareas pendientes antes de cerrar la entrega.
+El runner `python .ai-harness/skills/sync-sdd/runner.py` actúa como sensor determinista de **Spec Anchor** y audita:
+1. **Deriva por hash (`memory/sync-state.json`):** compara el hash de cada `modules/*.md` (`spec_hash`) y de su `target_path` completo (`target_hash`, archivo o directorio recursivo) frente a la última línea base.
+2. **Mapa de Implementación:** verifica que cada ruta declarada en la columna `Ruta en Disco` existe realmente en el repositorio (y en `--strict`, que el símbolo aparece en el archivo).
+3. **Anclas semánticas `@sdd` bidireccionales:** escanea comentarios `@sdd` dentro de los `target_path` y reporta `SDD-ORPHAN-ANCHOR` si referencian un `BR-*` o `CT-*` inexistente/deprecado, así como `SDD-UNANCHORED-SPEC` si cualquier regla `BR-*` (`CRITICAL`, `WARNING`, `INFO`) o contrato `CT-*` de la spec carece de ancla `@sdd` en código.
+4. **Cambios activos en `changes/`:** reporta propuestas con tareas `- [ ]` abiertas y bloquea en cierre/modo estándar si quedan pendientes.

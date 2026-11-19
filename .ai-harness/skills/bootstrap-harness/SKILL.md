@@ -31,5 +31,5 @@ python .ai-harness/skills/bootstrap-harness/runner.py --interactive --dry-run
    - `context/glossary.md`: Glosario de términos del dominio extraídos del PRD.
    - `design-system/` (si el producto tiene UI): Reescribir `03-layout.md` (filosofía de layout real, alta densidad por píxel), `04-components.md` (componentes visuales reales) y `05-pages.md` (blueprint real de las páginas/pantallas del producto).
    - `memory/failure_modes.md` y `decisions/`: Modos de fallo específicos del stack y ADRs técnicos.
-   - `sdd/modules/*.md`: Requerimientos (`FR-*`), APIs y contratos funcionales según la especificación del negocio.
-4. **Verificación:** Ejecutar `harness-validator`, `preflight` y `sync-sdd` para asegurar que el arnés queda 100% verificado.
+   - `sdd/modules/*.md`: Identificar tanto features/dominios como **módulos core/motores/stores** (`MOD-<nombre>-engine.md`), leyendo los tipos/interfaces y rutas reales del proyecto (nunca inventando nombres), definiendo reglas `BR-*` individuales con severidad (`CRITICAL`, `WARNING`, `INFO`) y exigiendo anclas `@sdd` en código para **todas** las reglas `BR-*` y contratos `CT-*`.
+4. **Verificación y Línea Base:** Ejecutar `harness-validator`, `preflight`, `sync-sdd --check` y registrar la línea base inicial con `python .ai-harness/skills/sync-sdd/runner.py --baseline`.
