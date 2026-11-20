@@ -66,6 +66,7 @@ sdd:
     - archive
     - templates
   implementation_map_heading: "Mapa de implementación"
+  require_all_anchors: false
   tiers:
     fast_path:
       enabled: true

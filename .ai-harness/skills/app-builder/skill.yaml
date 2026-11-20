@@ -1,0 +1,20 @@
+name: app-builder
+version: 1.0.0
+description: Construcción end-to-end de aplicaciones orquestando contratos, guardrails, TDD y validaciones del arnés.
+inputs:
+  dry_run:
+    type: boolean
+    description: Simula el proceso de verificación y pasos sin aplicar cambios en disco.
+    required: false
+    default: false
+  skip_gates:
+    type: boolean
+    description: Flag de seguridad. Por defecto false, los gates son obligatorios.
+    required: false
+    default: false
+outputs:
+  exit_code:
+    type: integer
+    description: 0 si la ejecución y todos los gates concluyen con éxito, 1 si ocurre algún error.
+command: python .ai-harness/skills/app-builder/runner.py
+

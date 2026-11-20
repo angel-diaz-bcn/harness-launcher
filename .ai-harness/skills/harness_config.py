@@ -46,6 +46,7 @@ DEFAULTS: dict[str, Any] = {
         },
         "blocks": ["modules", "changes", "archive", "templates"],
         "implementation_map_heading": "Mapa de implementación",
+        "require_all_anchors": False,
         "tiers": {
             "fast_path": {"enabled": True, "max_files_changed": 3, "require_tests": True},
             "standard": {"require_proposal": True, "require_tasks_complete": True},

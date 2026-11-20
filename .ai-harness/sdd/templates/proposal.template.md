@@ -21,11 +21,10 @@ tier: standard                      # fast_path | standard | core
 ## 2. Delta de Especificación (Cambios sobre el Módulo Maestro)
 
 > Detalle exacto de qué cambia en `.ai-harness/sdd/modules/[modulo].md`.
-> Cada regla `BR-*` y contrato `CT-*` se referencia de forma individual (sin rangos).
 
 ### Contratos Afectados
 - **[+] Añadido:** `CT-NN: [Nuevo Contrato]`
-  - Descripción breve y firma real propuesta.
+  - Descripción breve y firma propuesta.
 - **[~] Modificado:** `CT-01`
   - Qué campos o métodos cambian y por qué.
 - **[-] Deprecado:** `CT-02` (si aplica).
@@ -42,12 +41,12 @@ tier: standard                      # fast_path | standard | core
 
 ## 3. Impacto en Anclas `@sdd` y Contratos `CT-*`
 
-> Obligatorio cuando el cambio modifica (`[~]`) o depreca (`[-]`) una regla o contrato existente.
+> Checklist obligatorio para mantener la trazabilidad bidireccional `spec ↔ código`.
 
-- [ ] Se han localizado todas las anclas `@sdd` en código para los `BR-*` / `CT-*` modificados (`[~]`) o deprecados (`[-]`).
-- [ ] Las anclas `@sdd` de reglas/contratos deprecados (`[-]`) se eliminarán del código en el mismo cambio (cero `SDD-ORPHAN-ANCHOR`).
-- [ ] Todas las nuevas reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` tendrán su ancla `@sdd` en código y entrada en el `Mapa de Implementación`.
-- [ ] Se ha revisado el impacto de los cambios en `CT-*` sobre otros módulos consumidores (`MOD-*`).
+- [ ] **Nuevas anclas `@sdd` requeridas (`[+]`):** Listar los IDs `BR-*` y `CT-*` que deberán anclarse en código (`// @sdd ...` o `# @sdd ...`).
+- [ ] **Anclas modificadas (`[~]`):** Verificar que las firmas y reglas ancladas existentes reflejan el nuevo comportamiento y actualizar el `Mapa de Implementación`.
+- [ ] **Anclas a eliminar (`[-]`):** Listar los IDs `BR-*` / `CT-*` deprecados cuyas anclas `@sdd` deben borrarse del código para evitar `SDD-ORPHAN-ANCHOR`.
+- [ ] **Dependencias entre módulos:** Indicar si algún otro `MOD-*` referencia estos contratos con `@sdd MOD-<slug>:<ID>`.
 
 ---
 

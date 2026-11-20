@@ -15,7 +15,6 @@ last_updated: "YYYY-MM-DD"
 ## 1. Propósito y Responsabilidades
 
 > Resumen conciso (1-2 párrafos) de la función de este módulo, qué problema resuelve y qué fronteras respeta.
-> Si es un store global, motor de cálculo o capa de persistencia compleja, documentarlo aquí como módulo dedicado (`MOD-<nombre>-engine`).
 
 ### Lo que hace
 - Responsabilidad 1.
@@ -26,24 +25,23 @@ last_updated: "YYYY-MM-DD"
 - Prohibición arquitectónica específica.
 
 ### Dependencias explícitas
-- Módulos o stores consumidos: `MOD-[dependencia]` (indicar motivo o contrato consumido; si no tiene, indicar `Ninguna`).
+- `MOD-core`: Contratos base, errores tipados y utilidades transversales.
+- *(Listar cada `MOD-*` del que depende y el motivo; o `Ninguna` si es módulo hoja).*
 
 ---
 
 ## 2. Contratos y Tipos Públicos (CT-*)
 
-> Contratos e interfaces reales que este módulo expone al resto del sistema.
-> **Regla:** Usar firmas fieles a los tipos/interfaces reales del código fuente (prohibido inventar pseudocódigo o símbolos inexistentes).
+> Contratos e interfaces que este módulo expone al resto del sistema.
+> Las firmas deben ser **fieles a los tipos e interfaces reales en código** (no pseudocódigo inventado). Todo contrato `CT-*` debe llevar su ancla `@sdd CT-NN` en el código que lo define.
 
 ### CT-01: [Nombre del Contrato o Interfaz]
-- **Símbolo / Archivo:** `src/.../nombre_archivo.ext::Simbolo`
-- **Ancla en código:** `@sdd CT-01`
+- **Símbolo / Archivo:** `src/.../nombre_archivo.ext::NombreContrato`
 - **Firma / Estructura:**
   ```typescript
-  // o Dart / Python (fiel al tipo real en disco)
-  interface NombreContrato {
-    id: string;
-    // ...
+  // Firma fiel al código real (TS / Dart / Python / Go / etc.)
+  export interface NombreContrato {
+    readonly id: string;
   }
   ```
 - **Invariantes del contrato:**
@@ -53,13 +51,13 @@ last_updated: "YYYY-MM-DD"
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-> Reglas individuales con severidad explícita (`[CRITICAL]`, `[WARNING]`, `[INFO]`).
-> **Prohibido agrupar rangos** (ej. nunca escribir `BR-001..010`): cada regla debe ser individual para admitir deltas `[+]` / `[~]` / `[-]` y anclas `@sdd`.
-> Todas las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` deben contar con su ancla `@sdd` en código (`// @sdd BR-01` o `# @sdd BR-01`).
+> Reglas no negociables que el código debe respetar en todo momento.
+> Formato obligatorio: una regla por línea con severidad explícita (`[CRITICAL]`, `[WARNING]`, `[INFO]`).
+> **Prohibido agrupar rangos** (ej. `BR-001..010`). Toda regla `BR-*` debe llevar su ancla `@sdd BR-NN` en el código que la implementa.
 
-- **BR-01** `[CRITICAL]`: Descripción verificable de la regla de negocio crítica.
-- **BR-02** `[WARNING]`: Restricción operativa o validación recomendada.
-- **BR-03** `[INFO]`: Comportamiento informativo o convención de dominio.
+- **BR-01 [CRITICAL]:** Descripción de la regla de negocio crítica e invariante.
+- **BR-02 [WARNING]:** Restricción operativa o validación recomendada.
+- **BR-03 [INFO]:** Comportamiento esperado o convención informativa.
 
 ---
 
@@ -88,9 +86,9 @@ sequenceDiagram
 
 ## 5. Mapa de Implementación
 
-> Rutas exactas en disco, símbolos exportados reales y archivo de pruebas asociado. `sync-sdd` verifica que estas rutas existan en el repositorio.
+> Símbolos y rutas reales en disco que materializan esta especificación. Toda ruta aquí listada debe existir en disco.
 
-| Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas / Verificación |
+| Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas Unitarias |
 |---|---|---|---|
-| CT-01 | `NombreClase` | `src/domain/nombre.ext` | `test/domain/nombre_test.ext` |
+| CT-01 | `NombreContrato` | `src/domain/nombre.ext` | `test/domain/nombre_test.ext` |
 | Flujo Principal | `ejecutarOperacion` | `src/application/operacion.ext` | `test/application/operacion_test.ext` |

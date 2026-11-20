@@ -67,7 +67,9 @@ def main() -> None:
     print(f"  Origen:  .ai-harness/sdd/changes/{target_change.name}")
     print(f"  Destino: .ai-harness/sdd/archive/{target_change.name}")
     print(f"\nEl estado es ahora CONSOLIDATED. Puedes proceder a implementar las tareas de código.")
-    print("Al finalizar la implementación, verifica con `sync-sdd --check` y refresca la línea base con `sync-sdd --baseline`.")
+    print("Recuerda: coloca las anclas @sdd en el código, actualiza el Mapa de Implementación y ejecuta:")
+    print("  1. python .ai-harness/skills/sync-sdd/runner.py --check")
+    print("  2. python .ai-harness/skills/sync-sdd/runner.py --baseline")
 
 
 if __name__ == "__main__":

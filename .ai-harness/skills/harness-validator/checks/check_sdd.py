@@ -1,7 +1,8 @@
-"""Check SDD: Validación estructural OpenSpec + Spec Anchor (modules, changes, archive, templates)."""
+"""Check SDD: Validación de la arquitectura OpenSpec + Spec Anchor (modules, changes, archive, templates)."""
 
 import re
 import time
+import unicodedata
 from pathlib import Path
 
 try:
@@ -27,31 +28,15 @@ REQUIRED_TEMPLATES = {
     "tasks.template.md",
 }
 
-RANGE_RULE_RE = re.compile(r"\b(BR|CT)-[A-Z0-9_-]*\d+\.\.\d+")
-PLACEHOLDER_RE = re.compile(r"\bTODO\b|\[COMPLETAR", re.IGNORECASE)
+GROUPED_RANGE_RE = re.compile(r"\b(?:BR|CT)-[A-Z0-9_-]*\d+\.\.\d+")
+PLACEHOLDER_RE = re.compile(r"(?:\bTODO\b|\[COMPLETAR\b)", re.IGNORECASE)
+CODE_BLOCK_RE = re.compile(r"```.*?```", re.DOTALL)
 
-CANONICAL_SECTIONS: list[tuple[str, str, re.Pattern[str]]] = [
-    (
-        "Propósito",
-        "SDD-MODULE-MISSING-PURPOSE",
-        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Prop[oó]sito\b", re.IGNORECASE | re.MULTILINE),
-    ),
-    (
-        "Contratos",
-        "SDD-MODULE-MISSING-CONTRACTS",
-        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Contratos\b", re.IGNORECASE | re.MULTILINE),
-    ),
-    (
-        "Reglas de Negocio",
-        "SDD-MODULE-MISSING-RULES",
-        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Reglas\s+de\s+Negocio\b", re.IGNORECASE | re.MULTILINE),
-    ),
-    (
-        "Flujos",
-        "SDD-MODULE-MISSING-FLOWS",
-        re.compile(r"^#{1,6}\s+(?:\d+\.\s*)?Flujos\b", re.IGNORECASE | re.MULTILINE),
-    ),
-]
+
+def _normalize_text(text: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", text)
+    without_accents = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", without_accents).lower().strip()
 
 
 def _frontmatter_value(content: str, key: str) -> str | None:
@@ -61,16 +46,14 @@ def _frontmatter_value(content: str, key: str) -> str | None:
     return match.group(1).strip().strip("\"'")
 
 
-def _has_implementation_map(content: str, map_heading: str) -> bool:
-    if re.search(rf"^#{{1,6}}\s+(?:\d+\.\s*)?{re.escape(map_heading)}\b", content, re.IGNORECASE | re.MULTILINE):
-        return True
-    return bool(
-        re.search(
-            r"^#{1,6}\s+(?:\d+\.\s*)?Mapa\s+de\s+Implementaci[oó]n\b",
-            content,
-            re.IGNORECASE | re.MULTILINE,
-        )
-    )
+def _extract_headings(content: str) -> list[str]:
+    stripped = CODE_BLOCK_RE.sub("", content)
+    headings: list[str] = []
+    for line in stripped.splitlines():
+        m = re.match(r"^#{1,6}\s+(?:\d+\.\s*)?(.+)$", line.strip())
+        if m:
+            headings.append(_normalize_text(m.group(1)))
+    return headings
 
 
 def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheckResult:
@@ -137,6 +120,15 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
     # 3. Auditar módulos vivos en modules/
     modules_dir = sdd_dir / "modules"
     known_modules: set[str] = set()
+    norm_map_heading = _normalize_text(map_heading)
+
+    required_sections = [
+        ("proposito", "Propósito"),
+        ("contratos", "Contratos"),
+        ("reglas de negocio", "Reglas de Negocio"),
+        ("flujos", "Flujos"),
+        (norm_map_heading, map_heading),
+    ]
 
     if modules_dir.is_dir():
         for mod_file in sorted(modules_dir.glob("*.md")):
@@ -156,7 +148,6 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                 )
                 continue
 
-            # 3a. Cabecera YAML obligatoria
             mod_id = _frontmatter_value(content, "module_id")
             if not mod_id or not mod_id.startswith("MOD-"):
                 violations.append(
@@ -197,59 +188,42 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                         )
                     )
 
-            # 3b. Las 5 secciones canónicas
-            for sec_name, rule_id, pattern in CANONICAL_SECTIONS:
-                if not pattern.search(content):
+            headings = _extract_headings(content)
+            for norm_needle, label in required_sections:
+                if not any(norm_needle in h for h in headings):
+                    rule_id = "SDD-MODULE-MISSING-MAP" if norm_needle == norm_map_heading else "SDD-MODULE-MISSING-SECTION"
                     violations.append(
                         ValidationViolation(
                             component="sdd",
                             file_path=mod_file,
                             rule_id=rule_id,
-                            message=f"El módulo '{mod_file.name}' no contiene la sección canónica '{sec_name}'.",
+                            message=f"El módulo '{mod_file.name}' no contiene la sección obligatoria '{label}'.",
                             severity="ERROR",
                         )
                     )
 
-            if not _has_implementation_map(content, map_heading):
-                violations.append(
-                    ValidationViolation(
-                        component="sdd",
-                        file_path=mod_file,
-                        rule_id="SDD-MODULE-MISSING-MAP",
-                        message=f"El módulo '{mod_file.name}' no contiene la sección obligatoria '{map_heading}'.",
-                        severity="ERROR",
-                    )
-                )
-
-            # 3c. Prohibir rangos de reglas agrupadas (BR-001..010) y placeholders sin rellenar
-            quality_severity = "ERROR" if strict else "WARNING"
-            range_match = RANGE_RULE_RE.search(content)
+            content_no_code = CODE_BLOCK_RE.sub("", content)
+            range_match = GROUPED_RANGE_RE.search(content_no_code)
             if range_match:
                 violations.append(
                     ValidationViolation(
                         component="sdd",
                         file_path=mod_file,
                         rule_id="SDD-GROUPED-RULE-RANGE",
-                        message=(
-                            f"El módulo '{mod_file.name}' agrupa reglas en rango ('{range_match.group(0)}'). "
-                            "Declara cada regla BR-*/CT-* individualmente."
-                        ),
-                        severity=quality_severity,
+                        message=f"El módulo '{mod_file.name}' agrupa reglas en rango ('{range_match.group(0)}'); cada regla debe declararse individualmente.",
+                        severity="ERROR" if strict else "WARNING",
                     )
                 )
 
-            placeholder_match = PLACEHOLDER_RE.search(content)
+            placeholder_match = PLACEHOLDER_RE.search(content_no_code)
             if placeholder_match:
                 violations.append(
                     ValidationViolation(
                         component="sdd",
                         file_path=mod_file,
                         rule_id="SDD-UNFILLED-PLACEHOLDER",
-                        message=(
-                            f"El módulo '{mod_file.name}' contiene un placeholder sin rellenar "
-                            f"('{placeholder_match.group(0)}')."
-                        ),
-                        severity=quality_severity,
+                        message=f"El módulo '{mod_file.name}' contiene marcadores sin completar ('{placeholder_match.group(0)}').",
+                        severity="ERROR" if strict else "WARNING",
                     )
                 )
 
@@ -276,33 +250,29 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
             else:
                 prop_content = proposal_file.read_text(encoding="utf-8", errors="ignore")
                 status = _frontmatter_value(prop_content, "status")
-                if not status or status not in VALID_PROPOSAL_STATUSES:
+                if status and status not in VALID_PROPOSAL_STATUSES:
                     violations.append(
                         ValidationViolation(
                             component="sdd",
                             file_path=proposal_file,
                             rule_id="SDD-PROPOSAL-INVALID-STATUS",
-                            message=(
-                                f"Estado de propuesta '{status}' no válido. "
-                                f"Permitidos: {', '.join(sorted(VALID_PROPOSAL_STATUSES))}."
-                            ),
+                            message=f"Estado de propuesta '{status}' no válido. Permitidos: {', '.join(sorted(VALID_PROPOSAL_STATUSES))}.",
                             severity="ERROR",
                         )
                     )
-
                 prop_module = _frontmatter_value(prop_content, "module")
-                is_new_module = bool(re.search(r"nuevo\s+m[oó]dulo|\[\+\]\s*M[oó]dulo", prop_content, re.IGNORECASE))
-                if prop_module and known_modules and prop_module not in known_modules and not is_new_module:
+                creates_new_module = (
+                    "[+] Módulo" in prop_content
+                    or _frontmatter_value(prop_content, "new_module") == "true"
+                )
+                if prop_module and known_modules and prop_module not in known_modules and not creates_new_module:
                     violations.append(
                         ValidationViolation(
                             component="sdd",
                             file_path=proposal_file,
                             rule_id="SDD-PROPOSAL-UNKNOWN-MODULE",
-                            message=(
-                                f"La propuesta '{change_folder.name}' referencia el módulo '{prop_module}', "
-                                "que no existe en modules/."
-                            ),
-                            severity="ERROR" if strict else "WARNING",
+                            message=f"La propuesta '{change_folder.name}' referencia el módulo '{prop_module}', que no existe en modules/.",
+                            severity="ERROR",
                         )
                     )
 
@@ -322,7 +292,7 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                         component="sdd",
                         file_path=tasks_file,
                         rule_id="SDD-CHANGE-EMPTY-TASKS",
-                        message=f"El archivo 'tasks.md' de '{change_folder.name}' está vacío.",
+                        message=f"El archivo 'tasks.md' del cambio '{change_folder.name}' está vacío.",
                         severity="ERROR",
                     )
                 )

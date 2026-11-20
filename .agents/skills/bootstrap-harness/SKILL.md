@@ -18,7 +18,7 @@ Transforma la plantilla neutra en un entorno gobernado de ingeniería adaptado a
 - Scopes funcionales de escritura en `.ai-harness/scopes/` según los módulos del negocio real.
 - Semilla de memoria preventiva en `.ai-harness/memory/failure_modes.md` y `ADR-0001` a `ADR-0003`.
 - Sistema de diseño completo (6 documentos + `tokens.json`, solo si el producto incluye interfaz gráfica).
-- Semilla canónica SDD OpenSpec + Spec Anchor (`sdd/modules/*.md` y propuesta inicial en `sdd/archive/`).
+- Semilla canónica OpenSpec + Spec Anchor en `.ai-harness/sdd/modules/` (módulos vivos `MOD-*` con 5 secciones canónicas).
 - Skills documentadas en `.agents/skills/` y workflows en `.clinerules/workflows/`.
 
 ## Modos de Ejecución
@@ -39,8 +39,8 @@ Cuando trabajas con un modelo de IA (Antigravity, Cline, Roo-Code):
    - `context/glossary.md`: Términos de negocio del PRD.
    - `design-system/` (si el producto tiene UI): Reescribir `03-layout.md` (alta densidad, layout real), `04-components.md` (componentes visuales reales) y `05-pages.md` (blueprint real de las páginas/pantallas del producto).
    - `memory/failure_modes.md` y `ADR-0001` a `ADR-0003`: Modos de fallo y decisiones técnicas reales.
-   - `sdd/modules/*.md`: Identificar tanto features/dominios como **módulos core/motores/stores** (`MOD-<nombre>-engine.md`), leyendo los tipos/interfaces y rutas reales del codebase/PRD (nunca inventando símbolos), definiendo `BR-*` individuales con severidad (`CRITICAL`, `WARNING`, `INFO`) y anclando en código **todas** las reglas `BR-*` y contratos `CT-*` con `@sdd`.
-6. **Verificación y Línea Base:** Ejecutar `harness-validator`, `preflight`, `sync-sdd --check` y registrar la línea base inicial con `python .ai-harness/skills/sync-sdd/runner.py --baseline`.
+   - `sdd/modules/*.md`: Identificar y crear módulos dedicados (`MOD-*-engine.md`) para stores globales, motores de cálculo, FSMs y persistencia compleja; leer tipos/rutas reales para `CT-*` y `Mapa de Implementación`; declarar reglas `BR-*` individuales con severidad (`[CRITICAL]`, `[WARNING]`, `[INFO]`) sin rangos agrupados; y anclar con `@sdd` **todas** las reglas `BR-*` y contratos `CT-*` en código.
+6. **Verificación:** Ejecutar `harness-validator --strict`, `preflight` y `sync-sdd --check` + `sync-sdd --baseline`.
 
 ### 2. Modo Interactivo por Consola
 Para desarrolladores humanos respondiendo pregunta por pregunta en terminal:

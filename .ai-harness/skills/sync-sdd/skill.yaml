@@ -1,26 +1,26 @@
 name: sync-sdd
 version: 3.0.0
 description: >-
-  Sensor determinista OpenSpec + Spec Anchor: audita deriva por hash entre modules/*.md y su target_path,
-  existencia real de rutas del Mapa de Implementación, anclas @sdd sin huérfanos y tareas en changes/.
+  Auditor bidireccional OpenSpec + Spec Anchor (spec <-> código): verifica hashes de módulos y código,
+  rutas/símbolos del Mapa de Implementación, anclas @sdd (SDD-ORPHAN-ANCHOR / SDD-UNANCHORED-SPEC) y tareas en changes/.
 cli_dependencies:
   - python
 inputs:
   check:
     type: boolean
-    description: Verifica deriva estricta y anclas sin modificar memory/sync-state.json.
+    description: Audita sin mutar sync-state.json y falla ante cualquier deriva o ancla huérfana.
     required: false
   strict:
     type: boolean
-    description: Valida también símbolos en archivos y falla ante cualquier advertencia o tarea abierta.
+    description: Modo estricto (falla ante reglas sin ancla, símbolos ausentes y tareas abiertas).
     required: false
   baseline:
     type: boolean
-    description: Registra los hashes actuales (spec + target) como nueva línea base.
+    description: Registra los hashes actuales de spec y código como nueva línea base.
     required: false
   tier:
     type: string
-    description: Nivel de cambio (fast | standard | core).
+    description: Nivel de rigurosidad (fast | standard | core).
     required: false
   json:
     type: boolean
@@ -29,5 +29,5 @@ inputs:
 outputs:
   exit_code:
     type: integer
-    description: 0 si no hay deriva, rutas rotas, anclas huérfanas ni tareas bloqueantes.
+    description: 0 si la trazabilidad bidireccional está alineada.
 command: python .ai-harness/skills/sync-sdd/runner.py

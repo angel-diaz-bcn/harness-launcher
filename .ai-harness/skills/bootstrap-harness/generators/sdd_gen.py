@@ -124,6 +124,9 @@ last_updated: "{today}"
 - No almacena secretos en texto plano ni credenciales fijas.
 - No ejecuta llamadas de red sin timeout y reintentos finitos.
 
+### Dependencias explícitas
+- Ninguna (módulo base transversal del sistema).
+
 ---
 
 ## 2. Contratos y Tipos Públicos (CT-*)
@@ -141,12 +144,12 @@ last_updated: "{today}"
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-- **BR-CORE-01** `[CRITICAL]`: Cero excepciones no tipadas escapan a módulos de negocio. Todo error transitorio o fatal se encapsula en una jerarquía de error conocida.
-- **BR-CORE-02** `[WARNING]`: Los clientes de red y persistencia no abren conexiones sin límite; deben declarar un pool finito y un timeout estricto.
+- **BR-CORE-01 [CRITICAL]:** Cero excepciones no tipadas escapan a módulos de negocio. Todo error transitorio o fatal se encapsula en una jerarquía de error conocida.
+- **BR-CORE-02 [WARNING]:** Los clientes de red y persistencia no abren conexiones sin límite; deben declarar un pool finito y un timeout estricto.
 
 ---
 
-## 4. Flujos y Ciclos de Vida
+## 4. Flujos y Procesos Clave
 
 ```mermaid
 sequenceDiagram
@@ -166,7 +169,7 @@ sequenceDiagram
 
 ---
 
-## 5. Mapa de implementación
+## 5. Mapa de Implementación
 
 | Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas Unitarias |
 |---|---|---|---|
@@ -253,6 +256,9 @@ Es la autoridad funcional responsable de **{desc}** dentro de `{m.identity.name}
 - No duplica utilidades de red, logging o contratos ya resueltos en `core`.
 - No almacena secretos ni credenciales en código fuente.
 
+### Dependencias explícitas
+- `MOD-core`: Contratos base de persistencia, red y errores tipados.
+
 ---
 
 ## 2. Contratos y Tipos Públicos (CT-*)
@@ -269,12 +275,12 @@ Es la autoridad funcional responsable de **{desc}** dentro de `{m.identity.name}
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-- **BR-{scope.name.upper()}-01** `[CRITICAL]`: {br_1}
-- **BR-{scope.name.upper()}-02** `[WARNING]`: {br_2}
+- **BR-{scope.name.upper()}-01 [CRITICAL]:** {br_1}
+- **BR-{scope.name.upper()}-02 [WARNING]:** {br_2}
 
 ---
 
-## 4. Flujos y Ciclos de Vida
+## 4. Flujos y Procesos Clave
 
 ```mermaid
 sequenceDiagram
@@ -290,7 +296,7 @@ sequenceDiagram
 
 ---
 
-## 5. Mapa de implementación
+## 5. Mapa de Implementación
 
 | Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas Unitarias |
 |---|---|---|---|
@@ -329,6 +335,9 @@ Concentra la experiencia gráfica, los componentes reutilizables, la maquetació
 - No realiza peticiones directas de red ni persistencia de datos (consume servicios desacoplados).
 - No hardcodea colores HEX, tamaños mágicos ni márgenes fuera del sistema de diseño.
 
+### Dependencias explícitas
+- `MOD-core`: Tipos base de estado y manejo de errores.
+
 ---
 
 ## 2. Contratos y Tipos Públicos (CT-*)
@@ -345,8 +354,8 @@ Concentra la experiencia gráfica, los componentes reutilizables, la maquetació
 
 ## 3. Reglas de Negocio e Invariantes (BR-*)
 
-- **BR-UI-01** `[CRITICAL]`: Prohibido el uso de estilos HEX o tamaños en píxeles no declarados en `tokens.json`.
-- **BR-UI-02** `[WARNING]`: Los componentes deben ser 100% accesibles con contraste AA verificado.
+- **BR-UI-01 [CRITICAL]:** Prohibido el uso de estilos HEX o tamaños en píxeles no declarados en `tokens.json`.
+- **BR-UI-02 [WARNING]:** Los componentes deben ser 100% accesibles con contraste AA verificado.
 
 ---
 
@@ -354,9 +363,10 @@ Concentra la experiencia gráfica, los componentes reutilizables, la maquetació
 
 ```mermaid
 sequenceDiagram
-    User->>View: Interactúa con componente
-    View->>ThemeTokens: Resuelve tokens de diseño
-    View-->>User: Renderiza estado (default/hover/focus/disabled)
+    User->>View: Interactúa con control
+    View->>Controller: Emite evento tipado
+    Controller-->>View: Nuevo estado (loading | success | error)
+    View-->>User: Renderiza tokens y foco accesible
 ```
 
 ---

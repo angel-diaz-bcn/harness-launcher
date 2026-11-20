@@ -6,7 +6,7 @@ Coordina la creación de todo el arnés de forma perfecta y en el orden exacto:
 3. Scopes contractuales con identidad, posee/no posee e invariantes (scope_gen.py)
 4. Suite completa de diseño: 6 docs + tokens.json (design_system_gen.py)
 5. Memoria preventiva: fallos + 3 ADRs técnicos (memory_gen.py)
-6. Semilla SDD: 4 componentes + 1 proceso (sdd_gen.py)
+6. Semilla SDD: módulos vivos OpenSpec + Spec Anchor por cada scope (sdd_gen.py)
 7. Fixtures deterministas (.ai-harness/fixtures/README.md)
 8. Motor de skills (.ai-harness/skills/) y carpeta .agents/ (SKILL.md por skill y README de índice)
 9. Carpeta .clinerules/ (rules.md adaptado al stack y workflows invocables)
@@ -195,6 +195,7 @@ sdd:
     - archive
     - templates
   implementation_map_heading: "Mapa de implementación"
+  require_all_anchors: false
   tiers:
     fast_path:
       enabled: true

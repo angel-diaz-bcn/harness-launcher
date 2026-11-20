@@ -145,9 +145,7 @@ def main() -> None:
 
     print("\n\033[1;32m¡Arnés configurado y verificado con éxito!\033[0m")
     print(f"Proyecto: \033[1m{manifest.identity.name}\033[0m ({manifest.stack.language} / {manifest.stack.framework})")
-    print("Siguiente paso obligatorio para el agente:")
-    print("  1. Adaptar .ai-harness/sdd/modules/*.md con tipos/rutas reales (incluyendo motores/stores MOD-*-engine).")
-    print("  2. Ejecutar: python .ai-harness/skills/sync-sdd/runner.py --baseline")
+    print("Siguiente paso recomendado: Adaptar .ai-harness/context/ y .ai-harness/sdd/modules/*.md, anclar @sdd en código y ejecutar sync-sdd --check / --baseline.")
 
 
 if __name__ == "__main__":
