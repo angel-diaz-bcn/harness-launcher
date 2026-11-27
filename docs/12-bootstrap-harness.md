@@ -109,14 +109,15 @@ almacenan contraseñas en el repositorio**.
 
 ### 4. Adaptación Polimórfica de Skills
 
-`bootstrap-harness` parametriza las skills existentes para que funcionen con el
-stack y proveedor elegido:
+`bootstrap-harness` no duplica ni reescribe los runners Python por proyecto; los adapta mediante **`harness.config.yaml`** + **`SkillsGenerator`**:
 
-- **`git-publish`:** tras publicar cambios, emite el enlace directo para crear el
-  **Merge Request** en GitLab o el **Pull Request** en GitHub.
-- **`launch-app`:** ejecuta el comando real del stack configurado en `harness.config.yaml`
-  (`uvicorn` en Python, `pnpm dev` en Node, `go run` en Go, `flutter run` en Flutter).
-- **`preflight`:** ajusta la validación de linters y tests según el lenguaje.
+- **`preflight`:** lee `project.stack`, `project.test_command`, `architecture.*` (`features`, `forbidden_by_feature`, `forbidden_packages`, `persistence_feature`), `ui.*` (`tokens_json`, `tokens_source`, `token_feature`) e `invariants.profile` (`none` vs `streaming`).
+- **`harness-validator`:** lee `context.required`, `scopes.*`, `memory.*`, `sdd.*` y `legacy_terms`.
+- **`sync-sdd`:** lee `sdd.implementation_map_heading` y `sdd.require_all_anchors`.
+- **`launch-app`:** ejecuta el comando real del stack configurado en `harness.config.yaml` (`uvicorn` en Python, `npm run dev` en Node, `go run` en Go, `flutter run` con selector de dispositivos en Flutter).
+- **`git-publish`:** lee `sdd.strict_sdd_first` y tras publicar emite el enlace directo para crear el **Merge Request** en GitLab o el **Pull Request** en GitHub.
+- **`app-builder`:** lee `project.name`, `project.stack`, `project.test_command` y `sdd.strict_sdd_first`.
+- **Documentación y registro:** `SkillsGenerator` regenera `.agents/skills/*/SKILL.md`, `.clinerules/workflows/*.md` y `.ai-harness/skills/registry.yaml` personalizados para el producto destino.
 
 ### 5. Generación atómica 360°
 
