@@ -1,4 +1,4 @@
-# Guía de Contribución — AI Harness Launcher
+# Guía de contribución — AI Harness Launcher
 
 ¡Gracias por tu interés en contribuir a **AI Harness Launcher**!  
 Este proyecto busca construir el estándar de referencia en **ingeniería de arneses y gobernanza determinista para agentes de IA**.
@@ -7,16 +7,16 @@ Tanto si eres un desarrollador humano como si estás colaborando asistido por un
 
 ---
 
-## 🏛️ Filosofía: Cero Alucinaciones y Verificación Determinista
+## 🏛️ Filosofía: cero alucinaciones y verificación determinista
 
 En este repositorio, el código no se aprueba por *"opinión"* o *"parece que funciona"*, sino porque supera puertas de calidad ejecutables en Python:
-1. **`harness-validator`**: Valida que la estructura del arnés, su contexto y sus metadatos son coherentes.
-2. **`preflight`**: Audita linters, inmutabilidad de contratos, fronteras arquitectónicas y tokens.
-3. **`sync-sdd`**: Comprueba que la verdad viva de los módulos y las tareas técnicas están sincronizadas con el código en disco.
+1. **`harness-validator`:** valida que la estructura del arnés, su contexto y sus metadatos son coherentes.
+2. **`preflight`:** audita linters, inmutabilidad de contratos, fronteras arquitectónicas y tokens.
+3. **`sync-sdd`:** comprueba que la verdad viva de los módulos y las tareas técnicas están sincronizadas con el código en disco.
 
 ---
 
-## 🚦 Los Tres Niveles de Cambio
+## 🚦 Los tres niveles de cambio
 
 Antes de abrir una contribución, clasifica tu cambio:
 
@@ -28,7 +28,7 @@ Antes de abrir una contribución, clasifica tu cambio:
 
 ---
 
-## 👣 Paso a Paso para Contribuir (GitHub y GitLab)
+## 👣 Paso a paso para contribuir (GitHub y GitLab)
 
 ### 1. Clona el repositorio y prepara el entorno
 ```bash
@@ -51,7 +51,7 @@ python .ai-harness/skills/propose-change/runner.py mi-mejora --module MOD-core -
 ```
 Rellena `proposal.md` y `tasks.md`, consolida el módulo y procede con la implementación de código y tests.
 
-### 4. Verifica las Quality Gates localmente
+### 4. Verifica las *quality gates* localmente
 Antes de hacer commit o abrir PR/MR, **las tres puertas deben devolver exit code 0**:
 ```bash
 python .ai-harness/skills/harness-validator/runner.py
@@ -65,16 +65,16 @@ python .ai-harness/skills/sync-sdd/runner.py
 
 ---
 
-## 🛡️ Regla de Oro: Inmutabilidad de los Árbitros (Tamper-Resistance)
+## 🛡️ Regla de oro: inmutabilidad de los árbitros (*tamper-resistance*)
 
 Si un validador falla:
-- **CORRECTO:** Corregir la causa raíz en tu código o en tu especificación.
-- **PROHIBIDO:** Modificar los scripts de validación en `.ai-harness/skills/`, relajar reglas en `.ai-harness/context/` o usar `--no-verify`.  
+- **Correcto:** corregir la causa raíz en tu código o en tu especificación.
+- **Prohibido:** modificar los scripts de validación en `.ai-harness/skills/`, relajar reglas en `.ai-harness/context/` o usar `--no-verify`.  
 Las PRs/MRs que alteren los árbitros sin justificación arquitectónica documentada serán rechazadas automáticamente por el CI.
 
 ---
 
 ## 📜 Licencia
 
-Al contribuir a este repositorio, aceptas que tus contribuciones se publicarán bajo los términos de la **Licencia MIT** incluida en el archivo [LICENSE](LICENSE).
+Al contribuir a este repositorio, aceptas que tus contribuciones se publicarán bajo los términos de la **licencia MIT** incluida en el archivo [LICENSE](LICENSE).
 

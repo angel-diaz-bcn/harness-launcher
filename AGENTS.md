@@ -25,7 +25,7 @@ de implementar.
 
 ---
 
-## 2. Niveles de Cambio y Gobernanza Graduada
+## 2. Niveles de cambio y gobernanza graduada
 
 Antes de escribir código, clasificar la tarea en uno de los tres niveles:
 
@@ -76,6 +76,7 @@ Antes de escribir código, clasificar la tarea en uno de los tres niveles:
 - **Privacidad:** cero telemetría de usuario.
 - **Foco universal:** todo control debe ser navegable con teclado o D-Pad.
 - **Diseño:** solo tokens de `design-system/tokens.json`; prohibido HEX literal.
+- **Ortografía y mayúsculas:** escribir en español correcto; mayúsculas solo donde corresponde según la ortografía del español, sin *Title Case* anglosajón (`harness_governance.md` §13).
 - **Git:** `git push` solo con instrucción explícita del usuario.
 
 ---

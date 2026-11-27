@@ -92,22 +92,22 @@ Cada pregunta incluye:
   documentación previa o en el estándar de la industria.
 - **✏️ Campo abierto:** permite especificar respuestas personalizadas.
 
-### 3. Detección Git (GitLab vs GitHub) y Autenticación Segura
+### 3. Detección Git (GitLab vs GitHub) y autenticación segura
 
 Por cumplimiento estricto de `security_privacy.md`, **nunca se solicitan ni
 almacenan contraseñas en el repositorio**.
 
-1. **Detección automática del proveedor:** Analiza la URL y distingue entre
+1. **Detección automática del proveedor:** analiza la URL y distingue entre
    GitLab (`gitlab.com`), GitHub (`github.com`) o Bitbucket.
 2. **Autenticación SSH o HTTPS:**
    - Si es **SSH** (`git@...`): ejecuta una verificación en vivo (`ssh -T`)
      para confirmar la autorización del usuario.
    - Si es **HTTPS** (`https://...`): delega la gestión en el Git Credential Manager
-     del sistema operativo mediante Personal Access Tokens (PAT).
-3. **Pipeline CI/CD automático:** Genera `.gitlab-ci.yml` o `.github/workflows/harness-ci.yml`
+     del sistema operativo mediante *Personal Access Tokens* (PAT).
+3. **Pipeline CI/CD automático:** genera `.gitlab-ci.yml` o `.github/workflows/harness-ci.yml`
    para correr `harness-validator` y `preflight` en cada push o Merge/Pull Request.
 
-### 4. Adaptación Polimórfica de Skills
+### 4. Adaptación polimórfica de skills
 
 `bootstrap-harness` no duplica ni reescribe los runners Python por proyecto; los adapta mediante **`harness.config.yaml`** + **`SkillsGenerator`**:
 
@@ -151,15 +151,15 @@ python .ai-harness/skills/bootstrap-harness/runner.py --interactive --dry-run
 python .ai-harness/skills/bootstrap-harness/runner.py --manifest mi-producto.yaml
 ```
 
-### 7. Siguiente paso tras el Bootstrap: Construcción End-to-End con `app-builder`
+### 7. Siguiente paso tras el *bootstrap*: construcción end-to-end con `app-builder`
 
 Una vez generado y verificado el arnés, el desarrollo completo del producto se orquesta con la skill **`app-builder`**:
 
 1. **Fase 0 (SDD-First):** asegurar que todos los módulos (incluidos `MOD-*-engine`) y cambios están registrados en `.ai-harness/sdd/changes/` y consolidados en `modules/`.
-2. **Fase 1 (Contratos y Tokens):** verificar contratos `CT-*`, tokens no `PROVISIONAL` y `preflight`.
-3. **Fase 2 (Núcleo y TDD):** implementar lógica pura con anclas `@sdd` y superar el 100% de tests (**Gate 1**).
-4. **Fase 3 (UI / Adaptadores):** implementar vistas/componentes con tokens y Especificación Funcional de UI.
-5. **Fase 4 (Cierre):** ejecutar `python .ai-harness/skills/app-builder/runner.py` (o `harness-status`) y fijar `sync-sdd --baseline`.
+2. **Fase 1 (contratos y tokens):** verificar contratos `CT-*`, tokens no `PROVISIONAL` y `preflight`.
+3. **Fase 2 (núcleo y TDD):** implementar lógica pura con anclas `@sdd` y superar el 100% de tests (**Gate 1**).
+4. **Fase 3 (UI / adaptadores):** implementar vistas/componentes con tokens y Especificación funcional de UI.
+5. **Fase 4 (cierre):** ejecutar `python .ai-harness/skills/app-builder/runner.py` (o `harness-status`) y fijar `sync-sdd --baseline`.
 
 ## Qué valida el arnés
 

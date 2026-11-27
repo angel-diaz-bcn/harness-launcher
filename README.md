@@ -19,16 +19,16 @@
 2. [Los dos propósitos del repositorio](#-los-dos-propósitos-del-repositorio)
 3. [Arquitectura conceptual: cómo funciona el arnés](#-arquitectura-conceptual-cómo-funciona-el-arnés)
 4. [Estructura del proyecto y zonas](#-estructura-del-proyecto-y-zonas)
-5. [Ejemplo práctico paso a paso (De la idea a producción)](#-ejemplo-práctico-paso-a-paso-de-la-idea-a-producción)
+5. [Ejemplo práctico paso a paso (de la idea a producción)](#-ejemplo-práctico-paso-a-paso-de-la-idea-a-producción)
 6. [Guía de uso: dos formas de utilizarlo](#-guía-de-uso-dos-formas-de-utilizarlo)
    - [Modo A: didáctico / estudio y referencia](#modo-a-didáctico--estudio-y-referencia)
    - [Modo B: lanzador de un proyecto real (`bootstrap-harness`)](#modo-b-lanzador-de-un-proyecto-real-bootstrap-harness)
 7. [Las puertas de calidad (*quality gates*)](#-las-puertas-de-calidad-quality-gates)
 8. [Catálogo de *skills* y flujos de trabajo (*workflows*)](#-catálogo-de-skills-y-flujos-de-trabajo-workflows)
 9. [Reglas de oro no negociables](#-reglas-de-oro-no-negociables)
-10. [Integración Continua Dual (GitHub & GitLab)](#-integración-continua-dual-github--gitlab)
-11. [Cómo Contribuir](#-cómo-contribuir)
-12. [Sobre el Autor](#-sobre-el-autor)
+10. [Integración continua dual (GitHub y GitLab)](#-integración-continua-dual-github-y-gitlab)
+11. [Cómo contribuir](#-cómo-contribuir)
+12. [Sobre el autor](#-sobre-el-autor)
 13. [Licencia](#-licencia)
 
 ---
@@ -39,7 +39,7 @@ Cuando se trabaja con modelos de IA (Antigravity, Claude, Cline, Roo-Code, Curso
 
 El **arnés de IA** es el sistema de contención, contexto y validación que rodea al agente:
 - **No es un prompt:** es un conjunto de archivos normativos, contratos de límites de escritura y scripts ejecutables que auditan el código en cada paso.
-- **OpenSpec + Spec Anchor (SDD Anchor):** las especificaciones en `.ai-harness/sdd/modules/*.md` no son documentos estáticos *spec-first*, sino una **verdad viva con trazabilidad 100% bidireccional** (`spec ↔ código`) mantenida al día en todo momento: hashes (`sync-state.json`), rutas reales en `Mapa de Implementación` y anclas semánticas `@sdd` colocadas en el código fuente (`// @sdd BR-01`, `# @sdd CT-01`) por el desarrollador o agente, con canal *Fast-Path* sincronizable para parches de <3 archivos.
+- **OpenSpec + Spec Anchor (SDD Anchor):** las especificaciones en `.ai-harness/sdd/modules/*.md` no son documentos estáticos *spec-first*, sino una **verdad viva con trazabilidad 100% bidireccional** (`spec ↔ código`) mantenida al día en todo momento: hashes (`sync-state.json`), rutas reales en `Mapa de implementación` y anclas semánticas `@sdd` colocadas en el código fuente (`// @sdd BR-01`, `# @sdd CT-01`) por el desarrollador o agente, con canal *Fast-Path* sincronizable para parches de <3 archivos.
 - **Verificación determinista:** el código no se aprueba por "opinión", sino porque supera puertas de validación automatizadas en Python.
 
 ---
@@ -109,7 +109,7 @@ flowchart TD
 - **`.ai-harness/context/`:** 12 documentos normativos que definen identidad, arquitectura, estándares de código, pruebas, privacidad y framework SDD.
 - **`.ai-harness/scopes/`:** fronteras modulares (`block_*.md`). Cada módulo define qué rutas posee, cuáles le están prohibidas y qué API pública expone.
 - **`.ai-harness/sdd/`:** arquitectura **OpenSpec + Spec Anchor** con módulos vivos consolidados (`modules/`, incluyendo módulos core/motores/stores `MOD-*-engine`), propuestas activas (`changes/`) y memoria histórica (`archive/`), con trazabilidad bidireccional completa:  
-  `MOD-* (Spec viva) ↔ CT-* / BR-* [CRITICAL] ↔ @sdd (ancla en código) ↔ Mapa de Implementación ↔ Pruebas`.
+  `MOD-* (Spec viva) ↔ CT-* / BR-* [CRITICAL] ↔ @sdd (ancla en código) ↔ Mapa de implementación ↔ Pruebas`.
 
 ---
 
@@ -154,17 +154,17 @@ El repositorio distingue claramente dos zonas:
 
 ---
 
-## 🎬 Ejemplo práctico paso a paso (De la idea a producción)
+## 🎬 Ejemplo práctico paso a paso (de la idea a producción)
 
 > 📖 **Capítulo de referencia completa:** [docs/13-ejemplo-practico-paso-a-paso.md](docs/13-ejemplo-practico-paso-a-paso.md)
 
 ¿Cómo se vive en el día a día un desarrollo con este arnés?
 
-1. **La Petición:** El desarrollador pide añadir *Google OAuth* al módulo de autenticación existente.
-2. **La Propuesta aislada (Delta OpenSpec):** El agente ejecuta `/propose-change.md` y genera `changes/[YYYY-MM]-add-google-oauth/proposal.md` y `tasks.md`. No toca una sola línea de código fuente.
-3. **Revisión en 2 minutos:** El humano abre `proposal.md`, revisa qué se añade (`+`), qué contratos se modifican (`~`) y aprueba el delta conceptual sin ruido técnico.
-4. **Consolidación:** Con `/consolidate-change.md`, la verdad viva de `modules/auth.md` se actualiza y la propuesta pasa a `archive/`.
-5. **Implementación y Quality Gates:** El agente programa el código respetando los límites de `scopes/block_domain.md`, y antes de publicar se ejecutan `harness-validator`, `preflight` y `sync-sdd`.
+1. **La petición:** el desarrollador pide añadir *Google OAuth* al módulo de autenticación existente.
+2. **La propuesta aislada (delta OpenSpec):** el agente ejecuta `/propose-change.md` y genera `changes/[YYYY-MM]-add-google-oauth/proposal.md` y `tasks.md`. No toca una sola línea de código fuente.
+3. **Revisión en 2 minutos:** el humano abre `proposal.md`, revisa qué se añade (`+`), qué contratos se modifican (`~`) y aprueba el delta conceptual sin ruido técnico.
+4. **Consolidación:** con `/consolidate-change.md`, la verdad viva de `modules/auth.md` se actualiza y la propuesta pasa a `archive/`.
+5. **Implementación y *quality gates*:** el agente programa el código respetando los límites de `scopes/block_domain.md`, y antes de publicar se ejecutan `harness-validator`, `preflight` y `sync-sdd`.
 
 ---
 
@@ -223,7 +223,7 @@ python .ai-harness/skills/harness-validator/runner.py
 # 2. Valida linters, arquitectura, inmutabilidad, tokens y dependencias prohibidas
 python .ai-harness/skills/preflight/runner.py
 
-# 3. Valida sincronización criptográfica (Spec Anchor), Mapa de Implementación y anclas @sdd
+# 3. Valida sincronización criptográfica (Spec Anchor), Mapa de implementación y anclas @sdd
 python .ai-harness/skills/sync-sdd/runner.py --check
 ```
 
@@ -231,7 +231,7 @@ python .ai-harness/skills/sync-sdd/runner.py --check
 |---|---|---|
 | **`harness-validator`** | Integridad del arnés | Documentos ausentes, tags `<PROYECTO>` sin rellenar, módulos sin las 5 secciones, rangos `BR-001..010` o frontmatter inválido. |
 | **`preflight`** | Calidad del código fuente | Fallo de tests/linters multi-stack (Flutter, Node/TS, Python, Go), imports cruzados entre features privadas, `any`/`dynamic`, estilos literales o paquetes vetados. |
-| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas o tests rotos en `Mapa de Implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla (`SDD-UNANCHORED-SPEC`, fallo en `--strict`), *anchor stuffing* o tareas pendientes en `changes/`. |
+| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas o tests rotos en `Mapa de implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla (`SDD-UNANCHORED-SPEC`, fallo en `--strict`), *anchor stuffing* o tareas pendientes en `changes/`. |
 
 ---
 
@@ -267,35 +267,35 @@ Todas las capacidades del arnés están empaquetadas como ***skills* ejecutables
 
 ---
 
-## 🌐 Integración Continua Dual (GitHub & GitLab)
+## 🌐 Integración continua dual (GitHub y GitLab)
 
 El arnés está diseñado para operar con paridad total tanto en **GitHub** como en **GitLab** (Cloud o Self-Hosted):
 
 | Característica | GitHub Actions | GitLab CI/CD |
 |---|---|---|
-| **Archivo de Pipeline** | [`.github/workflows/harness-ci.yml`](.github/workflows/harness-ci.yml) | [`.gitlab-ci.yml`](.gitlab-ci.yml) |
-| **Plantilla de Revisión** | [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) | [`.gitlab/merge_request_templates/Default.md`](.gitlab/merge_request_templates/Default.md) |
-| **Plantillas de Issues** | `.github/ISSUE_TEMPLATE/` | `.gitlab/issue_templates/` |
-| **Quality Gates en CI** | `harness-validator` + `preflight` + `sync-sdd` | `harness-validator` + `preflight` + `sync-sdd` |
-| **Blindaje (Tamper-Resistance)** | Bloqueo en PRs si se alteran árbitros | Bloqueo en MRs si se alteran árbitros |
+| **Archivo de *pipeline*** | [`.github/workflows/harness-ci.yml`](.github/workflows/harness-ci.yml) | [`.gitlab-ci.yml`](.gitlab-ci.yml) |
+| **Plantilla de revisión** | [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) | [`.gitlab/merge_request_templates/Default.md`](.gitlab/merge_request_templates/Default.md) |
+| **Plantillas de *issues*** | `.github/ISSUE_TEMPLATE/` | `.gitlab/issue_templates/` |
+| ***Quality gates* en CI** | `harness-validator` + `preflight` + `sync-sdd` | `harness-validator` + `preflight` + `sync-sdd` |
+| **Blindaje (*tamper-resistance*)** | Bloqueo en PRs si se alteran árbitros | Bloqueo en MRs si se alteran árbitros |
 
 ---
 
-## 🤝 Cómo Contribuir
+## 🤝 Cómo contribuir
 
-Las contribuciones son bienvenidas tanto de desarrolladores humanos como de agentes de IA. Consulta nuestra [Guía de Contribución (CONTRIBUTING.md)](CONTRIBUTING.md) para conocer el protocolo de ramas, propuestas OpenSpec y validación local obligatoria.
+Las contribuciones son bienvenidas tanto de desarrolladores humanos como de agentes de IA. Consulta nuestra [Guía de contribución (CONTRIBUTING.md)](CONTRIBUTING.md) para conocer el protocolo de ramas, propuestas OpenSpec y validación local obligatoria.
 
 ---
 
-## 👤 Sobre el Autor
+## 👤 Sobre el autor
 
-**Ángel Díaz Gil** es Product Owner, Product Manager y especialista en metodologías ágiles (Scrum, SAFe, Lean), Product Discovery, diseño de arquitecturas resilientes y liderazgo de equipos de ingeniería asistida por Inteligencia Artificial.
+**Ángel Díaz Gil** es Product Owner, Product Manager y especialista en metodologías ágiles (Scrum, SAFe, Lean), Product Discovery, diseño de arquitecturas resilientes y liderazgo de equipos de ingeniería asistida por inteligencia artificial.
 
 Es autor del libro:
 📖 **[*Agile Product Owner: Gestiona productos liderando equipos ágiles: Todo lo que necesitas para convertirte en un Product Owner exitoso*](https://www.amazon.es/stores/%C3%81ngel-D%C3%ADaz-Gil/author/B0DS2TY1BY?language=en&ref=ap_rdr&shoppingPortalEnabled=true)** (publicado y disponible en Amazon).
 
 Conecta y sigue su trabajo profesional:
-- 🌐 **Perfil de Autor en Amazon:** [amazon.es/author/angel-diaz-gil](https://www.amazon.es/stores/%C3%81ngel-D%C3%ADaz-Gil/author/B0DS2TY1BY?language=en&ref=ap_rdr&shoppingPortalEnabled=true)
+- 🌐 **Perfil de autor en Amazon:** [amazon.es/author/angel-diaz-gil](https://www.amazon.es/stores/%C3%81ngel-D%C3%ADaz-Gil/author/B0DS2TY1BY?language=en&ref=ap_rdr&shoppingPortalEnabled=true)
 - 💼 **LinkedIn:** [linkedin.com/in/angel-diaz-gil](https://www.linkedin.com/in/angel-diaz-gil/)
 - 🐦 **X (Twitter):** [@angel_diaz_gil](https://x.com/angel_diaz_gil)
 

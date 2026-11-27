@@ -1,10 +1,10 @@
-# 13 — Ejemplo Práctico: De la Idea a Producción Paso a Paso
+# 13 — Ejemplo práctico: de la idea a producción paso a paso
 
 Este documento explica con un **caso real de extremo a extremo** cómo interactúan el desarrollador humano, el agente de IA y el arnés de gobernanza para implementar una nueva funcionalidad sin alucinaciones, sin deuda técnica y con verificación determinista.
 
 ---
 
-## 🎯 El Escenario Real
+## 🎯 El escenario real
 
 Imagina que estás desarrollando una aplicación y ya tienes implementado un módulo de autenticación básica por correo y contraseña.
 
@@ -44,7 +44,7 @@ sequenceDiagram
 
 ---
 
-## Paso 0: El Estado Inicial del Repositorio
+## Paso 0: el estado inicial del repositorio
 
 Antes de pedir nada, el repositorio cuenta con una especificación consolidada en [`.ai-harness/sdd/modules/auth.md`]:
 
@@ -55,7 +55,7 @@ module_id: MOD-auth
 target_path: src/auth/
 scope: block_domain.md
 
-## 2. Contratos y Tipos Públicos (CT-*)
+## 2. Contratos y tipos públicos (CT-*)
 ### CT-01: AuthUser (id, email, displayName)
 ### CT-02: AuthService (loginWithEmail, register, logout)
 ```
@@ -64,7 +64,7 @@ El agente **sabe exactamente qué existe y cuáles son las fronteras** gracias a
 
 ---
 
-## Paso 1: Petición y Generación de la Propuesta (El Delta)
+## Paso 1: petición y generación de la propuesta (el delta)
 
 En lugar de lanzarse a escribir código directamente en `src/auth/` o inventar librerías externas, el protocolo **OpenSpec-First** obliga al agente a generar una propuesta aislada.
 
@@ -74,44 +74,44 @@ En lugar de lanzarse a escribir código directamente en `src/auth/` o inventar l
 ### Lo que hace el agente internamente:
 Ejecuta la skill:
 ```bash
-python .ai-harness/skills/propose-change/runner.py add-google-oauth --module MOD-auth --title "Inicio de Sesión con Google OAuth"
+python .ai-harness/skills/propose-change/runner.py add-google-oauth --module MOD-auth --title "Inicio de sesión con Google OAuth"
 ```
 
 Esto crea una carpeta aislada en `.ai-harness/sdd/changes/2026-11-27-add-google-oauth/` con dos archivos:
-1. `proposal.md`: El delta conceptual (incluyendo impacto en anclas `@sdd`).
-2. `tasks.md`: El checklist de implementación.
+1. `proposal.md`: el delta conceptual (incluyendo impacto en anclas `@sdd`).
+2. `tasks.md`: el checklist de implementación.
 
 ### Contenido real de `proposal.md` generado por la IA:
 ```markdown
-# Propuesta de Cambio: Inicio de Sesión con Google OAuth
+# Propuesta de cambio: inicio de sesión con Google OAuth
 
 change_id: "2026-11-27-add-google-oauth"
 module: "MOD-auth"
 status: PROPOSED
 tier: standard
 
-## 1. Motivación y Contexto
+## 1. Motivación y contexto
 Permitir a los usuarios registrarse e iniciar sesión con un solo clic mediante su cuenta de Google, reduciendo la fricción de registro.
 
-## 2. Delta de Especificación (sobre modules/auth.md)
+## 2. Delta de especificación (sobre modules/auth.md)
 
-### Contratos Afectados
+### Contratos afectados
 - [+] Añadido: CT-03: GoogleAuthService
   - Firma: signInWithGoogle(): Promise<Result<AuthUser, AuthError>>
 - [~] Modificado: CT-02: AuthService
   - Se añade método: linkGoogleAccount(userId: string): Promise<Result<void, AuthError>>
 
-### Reglas de Negocio Afectadas
+### Reglas de negocio afectadas
 - [+] Añadido: BR-03: Si el correo de Google ya existe registrado con contraseña tradicional, se solicita confirmación de vinculación; nunca se sobrescribe la cuenta silenciosamente.
 
-## 3. Casos Límite y Seguridad
+## 3. Casos límite y seguridad
 - Cancelación del flujo por parte del usuario en la ventana emergente -> Devuelve AuthError.cancelledByUser.
 - Pérdida de conexión durante el handshake OAuth -> Timeout de 15 segundos y rollback de sesión.
 ```
 
 ### Contenido de `tasks.md`:
 ```markdown
-# Tareas de Implementación: Google OAuth
+# Tareas de implementación: Google OAuth
 
 - [ ] Fase 1: Validar propuesta conceptual con el desarrollador humano.
 - [ ] Fase 2: Consolidar cambio en modules/auth.md (/consolidate-change).
@@ -123,7 +123,7 @@ Permitir a los usuarios registrarse e iniciar sesión con un solo clic mediante 
 
 ---
 
-## Paso 2: La Revisión Humana (En 2 Minutos)
+## Paso 2: la revisión humana (en 2 minutos)
 
 El desarrollador humano abre `.ai-harness/sdd/changes/2026-11-27-add-google-oauth/proposal.md`.
 
@@ -132,11 +132,11 @@ El desarrollador humano abre `.ai-harness/sdd/changes/2026-11-27-add-google-oaut
 * **El humano detecta una mejora:**  
   Imagina que el desarrollador dice: *"Oye, añade que si el usuario cancela en Google, la app no muestre un diálogo de error rojo, sino que simplemente vuelva a la pantalla de bienvenida de forma limpia"*.
 * El agente ajusta esa regla en `proposal.md` en 10 segundos.
-* El desarrollador da su visto bueno: **Propuesta Aprobada.**
+* El desarrollador da su visto bueno: **propuesta aprobada.**
 
 ---
 
-## Paso 3: Consolidación de la Verdad Viva
+## Paso 3: consolidación de la verdad viva
 
 Una vez aprobada, se ejecuta la skill:
 ```bash
@@ -151,18 +151,18 @@ python .ai-harness/skills/consolidate-change/runner.py 2026-11-27-add-google-oau
 
 ---
 
-## Paso 4: Implementación del Código y Protección de Scopes
+## Paso 4: implementación del código y protección de scopes
 
 Ahora el agente recibe la instrucción:
 > *"Implementa la funcionalidad descrita en modules/auth.md siguiendo las tareas de tasks.md."*
 
 ### Cómo protege el arnés durante la codificación:
 
-#### 1. Protección de Scopes (`block_domain.md`):
+#### 1. Protección de scopes (`block_domain.md`):
 * Si el agente intenta importar un widget visual o tocar una pantalla dentro de `src/auth/domain/`, el linter de arquitectura `preflight` lo detectará inmediatamente (`ARCH-FRAMEWORK-LEAK`).
 * Si el agente intenta modificar `harness.config.yaml` o los scripts en `.ai-harness/skills/` para saltarse un control, la regla `TAMPER-HARNESS-MODIFIED` abortará la operación.
 
-#### 2. Implementación de los Contratos y Tests:
+#### 2. Implementación de los contratos y tests:
 El agente escribe:
 * El servicio en `src/auth/infrastructure/google_auth_adapter.ts`.
 * El test unitario en `test/auth/google_auth_test.ts` verificando la regla `BR-03`.
@@ -170,7 +170,7 @@ El agente escribe:
 
 ---
 
-## Paso 5: Las Quality Gates Deterministas
+## Paso 5: las *quality gates* deterministas
 
 Antes de cerrar la tarea, el desarrollador o el agente ejecutan las puertas de calidad:
 
@@ -203,11 +203,11 @@ El runner `git-publish` vuelve a revalidar las puertas de enlace en local y, al 
 
 ## 💡 ¿Qué hemos ganado con este flujo frente a programar sin arnés?
 
-| Sin Arnés (Desarrollo Convencional con IA) | Con este Arnés (OpenSpec + Quality Gates) |
+| Sin arnés (desarrollo convencional con IA) | Con este arnés (OpenSpec + *quality gates*) |
 |---|---|
 | La IA inventa librerías o crea contratos incompatibles a mitad de archivo. | La IA trabaja contra contratos `CT-*` acordados previamente en 2 minutos. |
 | El desarrollador tiene que leer 300 líneas de código para ver si la IA entendió el problema. | El desarrollador valida la intención en `proposal.md` en 2 minutos antes de programar. |
 | El agente introduce estilos HEX literales o rompe la navegación por teclado. | `preflight` bloquea cualquier color literal fuera de `tokens.json`. |
 | A los tres meses nadie sabe por qué se programó una regla de negocio. | `archive/` conserva la memoria histórica y motivación exacta de cada cambio. |
-| La IA puede alterar silenciosamente los scripts de test para "hacerlos pasar". | Los árbitros están blindados contra manipulación (*Tamper-Resistance*). |
+| La IA puede alterar silenciosamente los scripts de test para "hacerlos pasar". | Los árbitros están blindados contra manipulación (*tamper-resistance*). |
 

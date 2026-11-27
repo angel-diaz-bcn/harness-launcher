@@ -1,4 +1,4 @@
-# Documentación de Entrada del Proyecto (`.ai-harness/input/`)
+# Documentación de entrada del proyecto (`.ai-harness/input/`)
 
 Este directorio está destinado a almacenar **documentación previa y de referencia** del producto o sistema antes de inicializar o reconfigurar el arnés.
 
@@ -27,8 +27,8 @@ o mediante el comando `/bootstrap-harness.md`:
 
 ---
 
-## 3. Reglas de Privacidad y Seguridad
+## 3. Reglas de privacidad y seguridad
 
-- **No colocar secretos ni credenciales reales:** Tokens de API, claves privadas o contraseñas nunca deben dejarse en este directorio.
+- **No colocar secretos ni credenciales reales:** tokens de API, claves privadas o contraseñas nunca deben dejarse en este directorio.
 - Este directorio forma parte del contexto de diseño y está protegido por las reglas de gobernanza del arnés.
 

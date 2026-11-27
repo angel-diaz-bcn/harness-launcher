@@ -107,7 +107,7 @@ justificación y su versión.
 7. ¿Decisión estructural?    → añadir ADR
 ```
 
-## 7. Integración Continua Dual (GitHub Actions y GitLab CI)
+## 7. Integración continua dual (GitHub Actions y GitLab CI)
 
 El cierre local se complementa con la validación en CI en entornos remotos aislados:
 

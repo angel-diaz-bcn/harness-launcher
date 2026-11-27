@@ -52,6 +52,7 @@ gusto personal: es que dos personas escriban el mismo código sin negociarlo.
   `/// Spec: <ID> / <FR|ST>`.
 - El comentario explica el contrato y los efectos, no repite el nombre.
 - Prohibidos los comentarios obsoletos: se corrigen o se borran.
+- La redacción y el uso de mayúsculas en comentarios y documentación siguen `harness_governance.md` §13.
 
 ## 7. Localización
 
@@ -59,6 +60,7 @@ gusto personal: es que dos personas escriban el mismo código sin negociarlo.
 - Los textos viven en recursos de localización con claves estables.
 - Las fechas, números y monedas se formatean según configuración regional.
 - Prohibido concatenar fragmentos traducibles.
+- Los textos visibles en español respetan el uso correcto de mayúsculas (`harness_governance.md` §13; prohibido el *Title Case* en etiquetas, botones o títulos).
 
 ## 8. Prohibiciones
 

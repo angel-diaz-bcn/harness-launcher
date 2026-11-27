@@ -142,3 +142,12 @@ Antes de cada release:
 3. Comparar `skills/registry.yaml` con los `skill.yaml` reales.
 4. Verificar que cada spec tiene target y pruebas.
 5. Verificar que `AGENTS.md` solo enruta y no duplica reglas.
+
+## 13. Ortografía y uso de mayúsculas
+
+Toda la documentación del repositorio (`.md`, `README`, `docs/`, `context/`, `sdd/`, `scopes/`, plantillas, comentarios y textos visibles de interfaz en español) debe respetar estrictamente las reglas ortográficas del español:
+
+- **Mayúsculas solo donde corresponde:** inicio de oración o de título, nombres propios y siglas consolidadas (`SDD`, `ADR`, `API`, `UI`, `CLI`, `JSON`, `YAML`, `URL`, `ID`, `PR`, `MR`, `CI/CD`, `IA`, `TDD`).
+- **Prohibido el *Title Case* anglosajón:** en títulos, subtítulos, encabezados de tabla, elementos de lista y negritas se escribe en minúscula salvo la palabra inicial, nombres propios o siglas (por ejemplo, `## Guía de contribución`, nunca `## Guía de Contribución`).
+- **Después de dos puntos (`:`):** se escribe con minúscula inicial, salvo que siga un nombre propio, una cita literal o un enunciado independiente completo.
+- **Sustantivos comunes y disciplinas:** términos como *inteligencia artificial*, *arquitectura*, *módulo*, *propuesta*, *cambio*, *contrato* o *regla* se escriben con minúscula cuando no encabezan oración ni forman parte de un identificador técnico.

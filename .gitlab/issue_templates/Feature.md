@@ -7,10 +7,10 @@
 - Módulos afectados en `.ai-harness/sdd/modules/`:
 - ¿Requiere crear un nuevo módulo?
 
-## 🚦 Nivel de Gobernanza
+## 🚦 Nivel de gobernanza
 
-- [ ] Standard (Propuesta OpenSpec)
-- [ ] Core (Requiere ADR de arquitectura)
+- [ ] Standard (propuesta OpenSpec)
+- [ ] Core (requiere ADR de arquitectura)
 
 /label ~"feature"
 

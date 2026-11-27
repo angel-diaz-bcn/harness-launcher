@@ -1,8 +1,8 @@
-# Módulo: [Nombre del Módulo / Capacidad]
+# Módulo: [Nombre del módulo / capacidad]
 
 ```yaml
 module_id: MOD-[slug]
-name: "[Nombre Legible]"
+name: "[Nombre legible]"
 target_path: "src/[ruta_o_capa]/"
 scope: "block_[scope].md"
 owner: "[responsable/equipo]"
@@ -12,7 +12,7 @@ last_updated: "YYYY-MM-DD"
 
 ---
 
-## 1. Propósito y Responsabilidades
+## 1. Propósito y responsabilidades
 
 > Resumen conciso (1-2 párrafos) de la función de este módulo, qué problema resuelve y qué fronteras respeta.
 > Si es un store global, motor de cálculo o capa de persistencia compleja, documentarlo aquí como módulo dedicado (`MOD-<nombre>-engine`).
@@ -21,7 +21,7 @@ last_updated: "YYYY-MM-DD"
 - Responsabilidad 1.
 - Responsabilidad 2.
 
-### Lo que NO hace (Fronteras explícitas)
+### Lo que NO hace (fronteras explícitas)
 - Responsabilidad delegada en otro módulo (ej. `MOD-auth`).
 - Prohibición arquitectónica específica.
 
@@ -30,15 +30,15 @@ last_updated: "YYYY-MM-DD"
 
 ---
 
-## 2. Contratos y Tipos Públicos (CT-*)
+## 2. Contratos y tipos públicos (CT-*)
 
 > Contratos e interfaces reales que este módulo expone al resto del sistema.
-> **Regla:** Usar firmas fieles a los tipos/interfaces reales del código fuente (prohibido inventar pseudocódigo o símbolos inexistentes).
+> **Regla:** usar firmas fieles a los tipos/interfaces reales del código fuente (prohibido inventar pseudocódigo o símbolos inexistentes).
 
-### CT-01: [Nombre del Contrato o Interfaz]
-- **Símbolo / Archivo:** `src/.../nombre_archivo.ext::Simbolo`
+### CT-01: [Nombre del contrato o interfaz]
+- **Símbolo / archivo:** `src/.../nombre_archivo.ext::Simbolo`
 - **Ancla en código:** `@sdd CT-01`
-- **Firma / Estructura:**
+- **Firma / estructura:**
   ```typescript
   // o Dart / Python (fiel al tipo real en disco)
   interface NombreContrato {
@@ -51,7 +51,7 @@ last_updated: "YYYY-MM-DD"
 
 ---
 
-## 3. Reglas de Negocio e Invariantes (BR-*)
+## 3. Reglas de negocio e invariantes (BR-*)
 
 > Reglas individuales con severidad explícita (`[CRITICAL]`, `[WARNING]`, `[INFO]`).
 > **Prohibido agrupar rangos** (ej. nunca escribir `BR-001..010`): cada regla debe ser individual para admitir deltas `[+]` / `[~]` / `[-]` y anclas `@sdd`.
@@ -63,16 +63,16 @@ last_updated: "YYYY-MM-DD"
 
 ---
 
-## 4. Flujos y Procesos Clave
+## 4. Flujos y procesos clave
 
 > Descripción de los flujos de ejecución o cambios de estado internos del módulo.
 
-### Flujo: [Nombre del Flujo Principal]
+### Flujo: [Nombre del flujo principal]
 ```mermaid
 sequenceDiagram
     participant Caller
-    participant Module as Este Módulo
-    participant Dependency as Dependencia Externa
+    participant Module as Este módulo
+    participant Dependency as Dependencia externa
 
     Caller->>Module: Invoca operación
     Module->>Dependency: Consulta o muta
@@ -80,11 +80,11 @@ sequenceDiagram
     Module-->>Caller: Resultado o error tipado
 ```
 
-- **Paso 1:** Acción inicial.
-- **Paso 2:** Validación de invariante.
-- **Paso 3:** Emisión de evento o retorno.
+- **Paso 1:** acción inicial.
+- **Paso 2:** validación de invariante.
+- **Paso 3:** emisión de evento o retorno.
 
-### Especificación Funcional de UI (Obligatorio si el módulo tiene interfaz de usuario)
+### Especificación funcional de UI (obligatorio si el módulo tiene interfaz de usuario)
 > Documentar aquí todos los elementos interactivos visibles, no solo tipos técnicos:
 - **Menús, botoneras y barras de herramientas:** cada botón, desplegable, atajo y su acción asociada.
 - **Modales, diálogos y formularios:** disparador, validaciones, estados (`loading`/`error`/`empty`) y confirmación.
@@ -92,11 +92,11 @@ sequenceDiagram
 
 ---
 
-## 5. Mapa de Implementación
+## 5. Mapa de implementación
 
 > Rutas exactas en disco, símbolos exportados reales y archivo de pruebas asociado. `sync-sdd` verifica que estas rutas existan en el repositorio.
 
-| Contrato / Flujo | Símbolo de Código | Ruta en Disco | Pruebas / Verificación |
+| Contrato / flujo | Símbolo de código | Ruta en disco | Pruebas / verificación |
 |---|---|---|---|
 | CT-01 | `NombreClase` | `src/domain/nombre.ext` | `test/domain/nombre_test.ext` |
-| Flujo Principal | `ejecutarOperacion` | `src/application/operacion.ext` | `test/application/operacion_test.ext` |
+| Flujo principal | `ejecutarOperacion` | `src/application/operacion.ext` | `test/application/operacion_test.ext` |

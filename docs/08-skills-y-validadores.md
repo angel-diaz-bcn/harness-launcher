@@ -129,7 +129,7 @@ print("✔ Todo correcto")
 Es peor que no tener skill: genera confianza falsa y desactiva la revisión
 humana. Un validador debe poder fallar.
 
-## Catálogo completo de Skills
+## Catálogo completo de skills
 
 El repositorio cuenta con **10 skills ejecutables** registradas en `.ai-harness/skills/registry.yaml`. Todas comparten el mismo contrato de salida (`exit 0`, `1`, `2`), pero cada una cumple un papel distinto en el ciclo de vida:
 
@@ -150,7 +150,7 @@ El repositorio cuenta con **10 skills ejecutables** registradas en `.ai-harness/
 
 ---
 
-### Detalle de cada Skill (qué hace, qué revisa, cómo funciona y cuándo falla)
+### Detalle de cada skill (qué hace, qué revisa, cómo funciona y cuándo falla)
 
 1. **`bootstrap-harness`** (`python .ai-harness/skills/bootstrap-harness/runner.py`)
    - **Para qué sirve:** Transforma el launcher genérico en un arnés adaptado a tu producto real.
@@ -180,7 +180,7 @@ El repositorio cuenta con **10 skills ejecutables** registradas en `.ai-harness/
    - **Para qué sirve:** Es el sensor determinista **OpenSpec + Spec Anchor** que garantiza paridad 100% bidireccional entre `modules/*.md` y el código.
    - **Qué revisa:**
      - **Deriva por hash (`memory/sync-state.json`):** compara el SHA-256 de cada `modules/*.md` y de todos sus `target_path`/`target_paths` contra la línea base (`--baseline`).
-     - **Mapa de Implementación:** comprueba que cada `Ruta en Disco` es un archivo real (no carpeta), que su símbolo aparece en el archivo (`--strict`) y que el archivo de `Pruebas Unitarias` existe en disco.
+     - **Mapa de implementación:** comprueba que cada `Ruta en disco` es un archivo real (no carpeta), que su símbolo aparece en el archivo (`--strict`) y que el archivo de `Pruebas unitarias` existe en disco.
      - **Anclas `@sdd` bidireccionales:** detecta anclas huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla (`SDD-UNANCHORED-SPEC`) y *anchor stuffing* (`SDD-ANCHOR-STUFFING`).
      - **Cobertura `Código → Spec`:** detecta archivos en `src/`, `lib/` o `scripts/` fuera de todo `MOD-*` (`uncovered_source_files`).
      - **Propuestas en `changes/`:** detecta tareas `[ ]` abiertas.

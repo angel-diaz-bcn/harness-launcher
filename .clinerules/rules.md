@@ -1,6 +1,6 @@
 # Reglas de integración del agente con el arnés
 
-## 1. Autoridad y Jerarquía
+## 1. Autoridad y jerarquía
 `AGENTS.md` es el enrutador maestro del repositorio. El agente no puede
 contradecir, omitir ni relajar las reglas de `AGENTS.md`, del contexto normativo
 ni de los scopes activos.
@@ -10,7 +10,7 @@ ni de los scopes activos.
 ## 2. Modus operandi
 
 1. **Carga JIT obligatoria:** Antes de leer código o proponer cambios, ejecutar en orden estricto la secuencia de lectura de `AGENTS.md` §1.
-2. **Fronteras de Escritura:** Identificar el scope correspondiente en `.ai-harness/scopes/block_*.md` y escribir **exclusivamente** dentro de sus rutas autorizadas.
+2. **Fronteras de escritura:** identificar el scope correspondiente en `.ai-harness/scopes/block_*.md` y escribir **exclusivamente** dentro de sus rutas autorizadas.
 3. **OpenSpec-First absoluto (Regla #1):** Prohibido crear, editar o borrar código sin una propuesta registrada previamente en `.ai-harness/sdd/changes/` (`propose-change`) y consolidada en el módulo maestro. Aplica **siempre** — también cuando el usuario pide un cambio o hotfix directamente desde el chat (incluso `Fast-Path` <3 archivos debe registrarse con `--tier fast_path`).
 4. **Inmutabilidad del arnés:** Prohibido modificar validadores, contextos ni configuración durante tareas de desarrollo de producto.
 5. **Cero asunciones:** Si falta un dato o requerimiento, registrarlo como pregunta abierta y detener la implementación hasta aclararlo.
@@ -63,3 +63,4 @@ menú `/` es el nombre del archivo, incluida la extensión `.md`:
 - Prohibido ejecutar `git push` o publicación remota sin instrucción explícita del usuario.
 - Prohibido el uso de colores HEX o estilos visuales literales fuera de `design-system/tokens.json`.
 - Prohibido desactivar o puentear validadores (`--no-verify`) para hacer pasar un cambio.
+- Prohibido usar mayúsculas indebidas o *Title Case* anglosajón en documentación y textos en español (`harness_governance.md` §13).

@@ -1,4 +1,4 @@
-# Archivo Histórico de Cambios (OpenSpec Archive)
+# Archivo histórico de cambios (OpenSpec Archive)
 
 Este directorio almacena el historial de propuestas consolidadas y cerradas del proyecto.
 

@@ -1,17 +1,17 @@
-# 05 — SDD: Especificaciones Vivas y Metodología OpenSpec + Spec Anchor
+# 05 — SDD: especificaciones vivas y metodología OpenSpec + Spec Anchor
 
 ## Qué es
 
 El subsistema SDD (Spec-Driven Development) adopta el estándar **OpenSpec + Spec Anchor (SDD Anchor)**: un ciclo donde las especificaciones nunca envejecen, se mantienen ancladas bidireccionalmente al código fuente y **ningún cambio se ejecuta sin registro previo**.
 
 El principio fundamental es la paridad continua entre:
-1. **Estado Consolidado Vivo** (`.ai-harness/sdd/modules/`)
-2. **Deltas de Cambio** (`.ai-harness/sdd/changes/`)
+1. **Estado consolidado vivo** (`.ai-harness/sdd/modules/`)
+2. **Deltas de cambio** (`.ai-harness/sdd/changes/`)
 3. **Código fuente, tests y anclas `@sdd`** (verificados por `sync-sdd`)
 
 ---
 
-## Regla #1 Absoluta: SDD-First (Nada sin registro)
+## Regla #1 absoluta: SDD-First (nada sin registro)
 
 > **Prohibido hacer nada que no quede registrado, NADA.**
 
@@ -21,20 +21,20 @@ El principio fundamental es la paridad continua entre:
 
 ---
 
-## Anatomía de un Módulo Vivo (`modules/<modulo>.md`)
+## Anatomía de un módulo vivo (`modules/<modulo>.md`)
 
 En **OpenSpec + Spec Anchor**:
 - Cada capacidad del sistema —incluidos **motores de cálculo, stores globales, FSMs y capas de persistencia** (`MOD-<nombre>-engine.md`)— vive en un único archivo maestro en `modules/`.
 - **Cabecera YAML:** `module_id` (`MOD-*`), `name`, `target_path` (o lista `target_paths:` si abarca múltiples carpetas/archivos), `scope`, `owner`, `version`, `last_updated`.
-- **1. Propósito y Responsabilidades:** *Lo que hace*, *Lo que NO hace (fronteras)* y *Dependencias explícitas*.
-- **2. Contratos y Tipos Públicos (`CT-*`):** firmas fieles al código real (no pseudocódigo inventado).
-- **3. Reglas de Negocio e Invariantes (`BR-*`):** reglas individuales con severidad explícita (`[CRITICAL]`, `[WARNING]`, `[INFO]`). **Prohibido agrupar rangos** (ej. `BR-001..010`).
-- **4. Flujos y Procesos Clave:** secuencias, estados y —si el módulo tiene interfaz— **Especificación Funcional de UI** (menús, botoneras, modales, controles táctiles e interacciones).
-- **5. Mapa de Implementación:** tabla con `Contrato / Flujo`, `Símbolo de Código`, `Ruta en Disco` (archivo real, nunca carpeta) y `Pruebas Unitarias` (archivo de test real en disco).
+- **1. Propósito y responsabilidades:** *lo que hace*, *lo que NO hace (fronteras)* y *dependencias explícitas*.
+- **2. Contratos y tipos públicos (`CT-*`):** firmas fieles al código real (no pseudocódigo inventado).
+- **3. Reglas de negocio e invariantes (`BR-*`):** reglas individuales con severidad explícita (`[CRITICAL]`, `[WARNING]`, `[INFO]`). **Prohibido agrupar rangos** (ej. `BR-001..010`).
+- **4. Flujos y procesos clave:** secuencias, estados y —si el módulo tiene interfaz— **Especificación funcional de UI** (menús, botoneras, modales, controles táctiles e interacciones).
+- **5. Mapa de implementación:** tabla con `Contrato / flujo`, `Símbolo de código`, `Ruta en disco` (archivo real, nunca carpeta) y `Pruebas unitarias` (archivo de test real en disco).
 
 ---
 
-## Anclas Semánticas `@sdd` en Código (100% Bidireccional)
+## Anclas semánticas `@sdd` en código (100% bidireccional)
 
 Todas las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` declarados en `modules/*.md` deben anclarse directamente en el código fuente junto a la función, condicional o interfaz que los implementa:
 
@@ -46,7 +46,7 @@ Todas las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` decla
 
 ---
 
-## Estructura de Directorios
+## Estructura de directorios
 
 ```text
 .ai-harness/sdd/
@@ -71,7 +71,7 @@ Todas las reglas `BR-*` (`CRITICAL`, `WARNING`, `INFO`) y contratos `CT-*` decla
 
 ---
 
-## El Flujo de Trabajo en 5 Pasos
+## El flujo de trabajo en 5 pasos
 
 ```mermaid
 sequenceDiagram
@@ -91,21 +91,21 @@ sequenceDiagram
 
 ---
 
-## Gobernanza Graduada (Todos con Registro Obligatorio)
+## Gobernanza graduada (todos con registro obligatorio)
 
 | Nivel | Cuándo aplica | Exigencia SDD | Verificación |
 |---|---|---|---|
 | **Fast-Path** | Hotfixes, tweaks visuales, parches de <3 archivos | Propuesta ligera obligatoria (`--tier fast_path`) | `propose-change` → `consolidate-change` → Test + `preflight` + `sync-sdd --check --strict` + `--baseline` |
 | **Standard** | Nuevas funcionalidades, reglas o contratos | Propuesta OpenSpec completa | `propose-change` → `consolidate-change` → `preflight` + `sync-sdd --check --strict` + `--baseline` |
-| **Core** | Cambios arquitecturales, base de datos o protocolos | Propuesta OpenSpec + ADR | Nivel Standard + Registro de ADR en `memory/decisions/` |
+| **Core** | Cambios arquitecturales, base de datos o protocolos | Propuesta OpenSpec + ADR | Nivel Standard + registro de ADR en `memory/decisions/` |
 
 ---
 
-## Auditoría Determinista (`sync-sdd`)
+## Auditoría determinista (`sync-sdd`)
 
 El validador `python .ai-harness/skills/sync-sdd/runner.py --check --strict` audita automáticamente:
 1. **Deriva por hash (`memory/sync-state.json`):** compara `mod_hash` (spec) y `target_hash` (uno o varios `target_paths`, archivos o directorios recursivos).
-2. **Mapa de Implementación:** comprueba que cada `Ruta en Disco` es un archivo real existente, que su símbolo existe en el archivo y que el archivo de `Pruebas Unitarias` existe en disco.
+2. **Mapa de implementación:** comprueba que cada `Ruta en disco` es un archivo real existente, que su símbolo existe en el archivo y que el archivo de `Pruebas unitarias` existe en disco.
 3. **Anclas `@sdd` bidireccionales:** detecta anclas huérfanas (`SDD-ORPHAN-ANCHOR`), reglas/contratos sin ancla en código (`SDD-UNANCHORED-SPEC`) y *anchor stuffing* (`SDD-ANCHOR-STUFFING`).
 4. **Cobertura `Código → Spec`:** detecta archivos fuente en `src/`, `lib/` o `scripts/` fuera de todo `MOD-*` (`uncovered_source_files`).
 5. **Tareas activas:** bloquea si quedan tareas `[ ]` abiertas en `changes/`.

@@ -1,4 +1,4 @@
-# Workflow — Construcción End-to-End (`app-builder`)
+# Workflow — Construcción end-to-end (`app-builder`)
 
 ## Objetivo
 Construir la aplicación sobre el chasis del arnés cumpliendo **SDD-First**, **Spec Anchor (`@sdd`)**, TDD y todas las puertas deterministas.

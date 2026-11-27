@@ -41,3 +41,10 @@ mínimo de entradas se declaran en `harness.config.yaml` (`memory.failure_prefix
 - **Riesgo:** el arnés deja de proteger y la deuda se acumula en silencio.
 - **Prevención:** un fallo se corrige en la causa raíz; los checks solo cambian con justificación y versión.
 - **Verificación:** revisión de `git diff` sobre `.ai-harness/skills/` en cada publicación.
+
+## FM-006 — Uso indebido de mayúsculas (*Title Case* anglosajón)
+
+- **Síntoma:** títulos, subtítulos, celdas de tabla, negritas o textos tras dos puntos usan mayúsculas iniciales en sustantivos y adjetivos comunes en español.
+- **Riesgo:** documentación descuidada, inconsistente y contraria a la ortografía del español.
+- **Prevención:** aplicar `harness_governance.md` §13 en todo `.md`, comentario o texto de interfaz; mayúsculas solo en inicio de enunciado, nombres propios y siglas.
+- **Verificación:** revisión editorial de archivos `.md` y plantillas antes de cerrar la tarea.

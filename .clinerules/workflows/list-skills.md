@@ -1,4 +1,4 @@
-# Workflow — Inventario de Skills
+# Workflow — Inventario de skills
 
 ## Objetivo
 
