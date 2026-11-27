@@ -55,6 +55,7 @@ scopes:
 # -----------------------------------------------------------------------------
 sdd:
   engine: openspec
+  strict_sdd_first: true
   paths:
     modules: ".ai-harness/sdd/modules"
     changes: ".ai-harness/sdd/changes"
@@ -70,6 +71,7 @@ sdd:
     fast_path:
       enabled: true
       max_files_changed: 3
+      require_proposal: true
       require_tests: true
     standard:
       require_proposal: true
@@ -127,6 +129,8 @@ architecture:
 # -----------------------------------------------------------------------------
 ui:
   token_feature: ""
+  tokens_json: ".ai-harness/design-system/tokens.json"
+  tokens_source: ""
 
 # -----------------------------------------------------------------------------
 # Invariantes: `profile` decide qué checks de dominio se cargan.

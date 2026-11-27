@@ -31,7 +31,7 @@ Antes de escribir código, clasificar la tarea en uno de los tres niveles:
 
 | Nivel | Cuándo aplica | Requisito SDD | Validación requerida |
 |---|---|---|---|
-| **Fast-Path** | Bugfixes, parches de <3 archivos, ajustes cosméticos | No requiere propuesta formal | Test unitario + `preflight --tier fast` |
+| **Fast-Path** | Bugfixes, parches de <3 archivos, ajustes cosméticos | Propuesta ligera obligatoria en `changes/` (`--tier fast_path`) | `propose-change` → `consolidate-change` → Test unitario + `preflight` + `sync-sdd --check --strict` + `--baseline` |
 | **Standard** | Nueva funcionalidad, cambio de regla o contrato | Propuesta OpenSpec (`changes/`) | `propose-change` → Revisión humana → `consolidate-change` → Código + tests + `preflight` + `sync-sdd` |
 | **Core** | Cambio de arquitectura, protocolo o persistencia | Propuesta OpenSpec + ADR | Flujo Standard + Registro de ADR en `memory/adr/` |
 
@@ -41,9 +41,9 @@ Antes de escribir código, clasificar la tarea en uno de los tres niveles:
 
 | Tarea | Fuente de verdad | Herramienta |
 |---|---|---|
-| Inicialización del arnés | `.ai-harness/skills/bootstrap-harness/` | `/bootstrap-harness.md` |
+| Inicialización del arnés | `.agents/skills/bootstrap-harness/SKILL.md` | `python .ai-harness/skills/bootstrap-harness/runner.py` |
 | Configuración estructural | `harness.config.yaml` | — |
-| Descubrimiento de skills | `.ai-harness/skills/registry.yaml` | `/list-skills.md` |
+| Descubrimiento de skills | `.ai-harness/skills/registry.yaml` | — |
 | Visión de producto | `context/project_overview.md` | — |
 | Arquitectura y fronteras | `context/architecture_rules.md` | — |
 | Estructura de código | `context/project_structure.md` | — |
@@ -55,19 +55,21 @@ Antes de escribir código, clasificar la tarea en uno de los tres niveles:
 | Testing | `context/testing_guidelines.md` | — |
 | Límites de escritura | `scopes/block_*.md` | — |
 | Módulos consolidados | `.ai-harness/sdd/modules/` | — |
-| Propuesta de cambio (delta) | `.ai-harness/sdd/changes/` | `/propose-change.md` |
-| Consolidación de cambio | `.ai-harness/sdd/archive/` | `/consolidate-change.md` |
-| Validación de producto | `context/architecture_rules.md` §6 | `/preflight.md` |
-| Validación del arnés | `context/harness_governance.md` §8 | `/harness-validator.md` |
-| Auditoría spec↔código | `.ai-harness/sdd/` | `/sync-sdd.md` |
-| Arranque de la app | `context/platform_matrix.md` | `/launch-app.md` |
-| Publicación Git | `.clinerules/workflows/git-publish.md` | `/git-publish.md` solo bajo demanda |
+| Propuesta de cambio (delta) | `.agents/skills/propose-change/SKILL.md` | `python .ai-harness/skills/propose-change/runner.py` |
+| Consolidación de cambio | `.agents/skills/consolidate-change/SKILL.md` | `python .ai-harness/skills/consolidate-change/runner.py` |
+| Validación de producto | `.agents/skills/preflight/SKILL.md` | `python .ai-harness/skills/preflight/runner.py` |
+| Validación del arnés | `.agents/skills/harness-validator/SKILL.md` | `python .ai-harness/skills/harness-validator/runner.py --strict` |
+| Auditoría spec↔código | `.agents/skills/sync-sdd/SKILL.md` | `python .ai-harness/skills/sync-sdd/runner.py --check --strict` |
+| Panel de salud | `.agents/skills/harness-status/SKILL.md` | `python .ai-harness/skills/harness-status/runner.py` |
+| Construcción end-to-end | `.agents/skills/app-builder/SKILL.md` | `python .ai-harness/skills/app-builder/runner.py` |
+| Arranque de la app | `.agents/skills/launch-app/SKILL.md` | `python .ai-harness/skills/launch-app/runner.py` |
+| Publicación Git | `.agents/skills/git-publish/SKILL.md` | `python .ai-harness/skills/git-publish/runner.py` solo bajo demanda |
 
 ---
 
 ## 4. Reglas de trabajo
 
-- **OpenSpec-First:** ningún cambio de feature o contrato se programa sin propuesta aislada previa en `changes/`.
+- **OpenSpec-First absoluto (Regla #1 — Cero cambios sin registro):** está terminantemente prohibido crear, editar o borrar código sin registro previo en `.ai-harness/sdd/changes/` (`propose-change`). Aplica **siempre**, tanto si el usuario aporta una propuesta como si pide cualquier cambio o hotfix directamente desde el chat: primero se registra la propuesta, se consolida en `modules/` y luego se implementa.
 - **Sin invención:** si falta un dato, se registra como pregunta abierta y se detiene la implementación.
 - **Configuración primero:** un cambio de estructura del arnés empieza en `harness.config.yaml`, no en el código de un validador.
 - **Inmutabilidad del arnés:** el agente no debe modificar scripts en `.ai-harness/skills/`, `.ai-harness/context/` ni `harness.config.yaml` durante tareas de desarrollo de producto.
@@ -82,11 +84,11 @@ Antes de escribir código, clasificar la tarea en uno de los tres niveles:
 
 Antes de declarar una tarea terminada:
 
-1. Ejecutar `python .ai-harness/skills/harness-validator/runner.py`.
+1. Ejecutar `python .ai-harness/skills/harness-validator/runner.py --strict`.
 2. Ejecutar `python .ai-harness/skills/preflight/runner.py`.
-3. Ejecutar `python .ai-harness/skills/sync-sdd/runner.py`.
+3. Ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check --strict`.
 4. Corregir la causa raíz de cualquier fallo; no reejecutar a ciegas.
-5. Actualizar el módulo maestro y el mapa de implementación si cambió el comportamiento.
+5. Actualizar el módulo maestro, anclas `@sdd`, `Mapa de Implementación` y refrescar con `sync-sdd --baseline`.
 
 ---
 

@@ -1,7 +1,7 @@
 # Propuesta de Cambio: [Título Breve del Cambio]
 
 ```yaml
-change_id: "[YYYY-MM]-[slug-del-cambio]"
+change_id: "[YYYY-MM-DD]-[slug-del-cambio]"
 title: "[Título del cambio]"
 module: "MOD-[slug]"               # Módulo afectado en .ai-harness/sdd/modules/
 status: PROPOSED                    # PROPOSED | APPROVED | IMPLEMENTING | CONSOLIDATED

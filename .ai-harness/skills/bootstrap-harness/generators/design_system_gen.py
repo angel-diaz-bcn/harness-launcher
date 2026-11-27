@@ -137,8 +137,26 @@ Este sistema **no** define comportamiento de producto ni contratos de datos; est
 | 1.0.0 | {today} | Inicialización del sistema de diseño de {m.identity.name}: fundamentos, tokens, componentes y mapeo. |
 """
 
+    def _flatten_token_keys(self, data: dict, prefix: str = "") -> list[str]:
+        keys: list[str] = []
+        skip = {"version", "provisional", "note", "theme", "has_ui", "meta"}
+        for k, v in data.items():
+            if not prefix and k in skip:
+                continue
+            full = f"{prefix}.{k}" if prefix else str(k)
+            if isinstance(v, dict):
+                keys.extend(self._flatten_token_keys(v, full))
+            else:
+                keys.append(full)
+        return keys
+
     def _build_foundations(self, is_flutter: bool) -> str:
         m = self.manifest
+        tokens_data = json.loads(self._resolve_tokens_json())
+        color_keys = [k for k in self._flatten_token_keys(tokens_data) if k.startswith("colors.")]
+        color_rows = "\n".join(
+            [f"| `{k}` | Token semántico declarado en `tokens.json` |" for k in color_keys[:20]]
+        ) or "| *(Definir en `tokens.json`)* | Rol semántico |"
         nav_text = """- Todo control interactivo es alcanzable con teclado estándar (Tab, Enter, Escape, Flechas) o puntero táctil según WCAG AA.
 - El estado de foco es visible con un indicador nítido de alto contraste mientras el elemento permanezca activo.
 - El orden de tabulación sigue el flujo visual lógico; nunca se salta contenido ni se atrapa al usuario en un bucle.""" if not m.ui.focus_navigation_required else """- Todo control interactivo es alcanzable mediante D-Pad / mando a distancia direccional y activable con Enter o Select.
@@ -161,21 +179,11 @@ Principios visuales y directrices semánticas del sistema. Los valores numérico
 
 ---
 
-## 2. Jerarquía de Color por Rol Semántico
+## 2. Jerarquía de Color por Rol Semántico (`tokens.json`)
 
-| Rol | Propósito |
+| Token | Propósito |
 |---|---|
-| `colors.background.primary` | Fondo base de la aplicación |
-| `colors.background.surface` | Contenedores, tarjetas, paneles y barras laterales |
-| `colors.background.surface_hover` | Estado interactivo sobre superficies elevadas |
-| `colors.background.border` | Separadores y líneas divisorias de baja intensidad |
-| `colors.text.primary` | Texto principal de alta legibilidad |
-| `colors.text.secondary` | Etiquetas, descripciones secundarias y metadatos |
-| `colors.text.muted` | Elementos inactivos o deshabilitados |
-| `colors.brand.primary` | Color maestro de marca y acciones principales |
-| `colors.brand.danger` | Alertas destructivas, kill switches y errores fatales |
-| `colors.brand.success` | Confirmaciones de estado positivo y métricas en alza |
-| `colors.brand.warning` | Avisos de riesgo o advertencias presupuestarias |
+{color_rows}
 
 ---
 
@@ -336,83 +344,92 @@ DS-<ÁMBITO>-<NOMBRE>
 
     def _build_pages(self, is_flutter: bool) -> str:
         m = self.manifest
-        kc_names = ", ".join([f"`{c}`" for c in m.ui.key_components]) if m.ui.key_components else "Paneles principales"
+        if m.ui.key_components:
+            kc_list = "\n".join([f"- `{c}`" for c in m.ui.key_components])
+            return f"""# 05 — Estructura de Páginas y Vistas — {m.identity.name}
 
-        return f"""# 05 — Estructura de Páginas y Vistas — {m.identity.name}
-
-Distribución espacial, blueprints de pantalla y flujos de usuario para {m.identity.name}.
+Distribución espacial y vistas principales declaradas para **{m.identity.name}**.
 
 ---
 
-## 1. Blueprint de Pantalla Principal
+## 1. Componentes y Vistas Declaradas
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│ DS-NAV-HEADER (Logo, Estado de Servicio, Acciones Rápidas)            │
-├────────────────────────────────────────┬───────────────────────────────┤
-│ PANEL PRINCIPAL DE ACTIVIDAD / DATOS   │ PANEL LATERAL DE TELEMETRÍA   │
-│ - Indicadores KPI de estado            │ - Feeds de actividad en vivo  │
-│ - Controles operativos principales     │ - Notificaciones de sistema   │
-├────────────────────────────────────────┴───────────────────────────────┤
-│ VISTA DETALLADA / TABLA / COMPONENTES CLAVE ({kc_names})              │
-│                                                                        │
-└────────────────────────────────────────────────────────────────────────┘
-```
+{kc_list}
 
 ---
 
 ## 2. Principios de Interacción
 
 - **Diseño Libre de Fricción:** Toda acción crítica debe ser ejecutable con un número mínimo de interacciones.
-- **Feedback Inmediato:** Las operaciones que impliquen llamadas asíncronas deben reflejar de inmediato un estado de carga visual (`loading`).
+- **Feedback Inmediato:** Las operaciones asíncronas deben reflejar de inmediato un estado de carga visual (`loading`) y estado vacío/error explícito.
 - **Resiliencia de Interfaz:** Si un servicio secundario no responde, el resto de la interfaz permanece interactivo con degradación elegante.
+"""
+
+        return f"""# 05 — Estructura de Páginas y Vistas — {m.identity.name}
+
+> **Estado:** `PROVISIONAL` — No se especificaron pantallas ni componentes clave en el brief/entrevista inicial.
+> Antes de implementar vistas de UI, completar este documento con el usuario (pantallas reales, jerarquía y flujos de navegación) sin inventar layouts.
+
+---
+
+## 1. Vistas Pendientes de Definición
+
+- **Vista Principal (`/`):** Definir propósito, regiones y componentes `DS-*` consumidos.
+- **Estados obligatorios por vista:** `loading`, `empty`, `error`, `ready`.
+
+---
+
+## 2. Principios de Interacción
+
+- **Feedback Inmediato:** Toda operación asíncrona refleja estado `loading` y errores tipados.
+- **Accesibilidad:** Navegación completa por teclado y contraste WCAG AA.
 """
 
     def _build_code_mapping(self, is_flutter: bool, ui_scope: str) -> str:
         m = self.manifest
         css_fw = getattr(m.ui, "css_framework", "tailwind")
+        tokens_data = json.loads(self._resolve_tokens_json())
+        sample_keys = self._flatten_token_keys(tokens_data)[:15]
+        mapping_rows_flutter = "\n".join(
+            [f"| `{k}` | *(Propiedad ThemeData)* | *(Widget)* | `MOD-{ui_scope}` | `preflight 04_ui_tokens` |" for k in sample_keys]
+        )
+        mapping_rows_web = "\n".join(
+            [f"| `{k}` | `--{k.replace('.', '-')}` | *(Componente UI)* | `MOD-{ui_scope}` | `preflight 04_ui_tokens` |" for k in sample_keys]
+        )
 
         if is_flutter:
             return f"""# 06 — Correspondencia con el Código (Flutter)
 
-Traza cómo cada token visual llega a los Widgets de Flutter.
+Traza cómo cada token de `tokens.json` llega a los Widgets de Flutter y se verifica por `preflight`.
 
 ---
 
 ## 1. Cadena de Trazabilidad
 
 ```
-tokens.json → ThemeData / AppColors → Widget de UI → spec (MOD-{ui_scope}) → test
+tokens.json → ThemeData / AppColors → Widget de UI → spec (MOD-{ui_scope}) → preflight (04_ui_tokens)
 ```
 
-| Token | Propiedad Flutter | Widget | Spec | Test de Paridad |
+| Token (`tokens.json`) | Propiedad Flutter | Widget | Spec | Verificación |
 |---|---|---|---|---|
-| `colors.background.primary` | `Theme.of(context).scaffoldBackgroundColor` | `Scaffold` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `colors.text.primary` | `Theme.of(context).textTheme.bodyMedium` | `Text` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `colors.brand.primary` | `Theme.of(context).colorScheme.primary` | `FilledButton` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
+{mapping_rows_flutter}
 """
 
         return f"""# 06 — Correspondencia con el Código (Web / {css_fw.capitalize()})
 
-Traza cómo cada token visual llega al código fuente web y cómo se verifica.
+Traza cómo cada token de `tokens.json` llega al código fuente web y se verifica por `preflight`.
 
 ---
 
 ## 1. Cadena de Trazabilidad
 
 ```
-tokens.json → variables CSS / clases utilitarias ({css_fw}) → componente web → spec (MOD-{ui_scope}) → test
+tokens.json → tema/variables ({css_fw}) → componente web → spec (MOD-{ui_scope}) → preflight (04_ui_tokens)
 ```
 
-| Token | Clase / Variable ({css_fw}) | Elemento Web | Spec | Test de Paridad |
+| Token (`tokens.json`) | Variable / Clave ({css_fw}) | Elemento Web | Spec | Verificación |
 |---|---|---|---|---|
-| `colors.background.primary` | `var(--color-bg-primary)` / `bg-background-primary` | `<body>`, `<main>` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `colors.background.surface` | `var(--color-bg-surface)` / `bg-background-surface` | `<section>`, `.card` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `colors.text.primary` | `var(--color-text-primary)` / `text-text-primary` | `<h1>`, `<p>`, `<span>` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `colors.brand.primary` | `var(--color-brand-primary)` / `bg-brand-primary` | `.btn-primary` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `colors.brand.danger` | `var(--color-brand-danger)` / `text-brand-danger` | `.alert-danger`, `.btn-kill` | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `spacing.md` | `var(--spacing-md)` / `p-4`, `gap-4` | Contenedores y grillas | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
-| `typography.font_family_sans` | `var(--font-sans)` / `font-sans` | Raíz tipográfica | `MOD-{ui_scope}` | `test_theme_tokens_parity` |
+{mapping_rows_web}
 
 ---
 
@@ -444,6 +461,8 @@ tokens.json → variables CSS / clases utilitarias ({css_fw}) → componente web
 
         neutral = {
             "version": "1.0.0",
+            "provisional": True,
+            "note": "Tokens base provisionales: confirmar paleta de marca y tipografía real con el usuario antes de maquetar.",
             "theme": m.ui.theme_preference,
             "has_ui": True,
             "meta": {

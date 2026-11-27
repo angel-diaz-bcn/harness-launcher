@@ -118,14 +118,16 @@ humana. Un validador debe poder fallar.
 
 | Skill | Devuelve fallo cuando |
 |---|---|
-| `bootstrap-harness` | La configuración o los archivos generados no superan harness-validator |
-| `harness-validator` | Falta estructura, contenido, front matter o registro |
-| `preflight` | Hay violaciones de código, arquitectura, tokens o dependencias |
-| `sync-sdd` | Un módulo vivo diverge del código o hay tareas pendientes en changes |
-| `propose-change` | La propuesta no respeta el esquema de delta OpenSpec |
-| `consolidate-change` | La propuesta no existe o no puede trasladarse a archive |
+| `bootstrap-harness` | La configuración o los archivos generados no superan `harness-validator` |
+| `harness-validator` | Falta estructura, contenido, secciones canónicas SDD, o hay rangos `BR-001..010` / registro roto |
+| `preflight` | Fallan tests/linters multi-stack (`Flutter`, `Node/TS`, `Python`, `Go`), arquitectura, contratos, paridad de tokens o dependencias |
+| `sync-sdd` | Hay deriva de hash (`DIVERGED`), rutas/tests rotos en mapa, archivos sin módulo, anclas `@sdd` huérfanas o faltantes (`--strict`), o tareas pendientes |
+| `harness-status` | Resume en un panel único el estado de las tres puertas, cobertura `@sdd` y próximos pasos |
+| `app-builder` | Falla en fase de construcción (SDD-First, TDD, paridad de tokens o gates) |
+| `propose-change` | La propuesta no puede crearse con prefijo `YYYY-MM-DD-<slug>` en `changes/` |
+| `consolidate-change` | La propuesta no existe o no puede archivarse en `archive/` |
 | `launch-app` | El proyecto o el dispositivo no están disponibles |
-| `git-publish` | Alguna puerta falla o no hay instrucción explícita |
+| `git-publish` | Falla `[SDD-FIRST-VIOLATION]`, `harness-validator`, `preflight` o `sync-sdd --check` |
 
 ## Referencias
 

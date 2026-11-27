@@ -104,8 +104,8 @@ class ContextGenerator:
 
 ## 3. Estándares Transversales y Disciplina de Calidad
 
-- **Trazabilidad de Símbolos:** Todo símbolo público relevante lleva comentario de trazabilidad hacia su contrato en OpenSpec:
-  `/// Spec: MOD-<modulo> / CT-<id>`
+- **Trazabilidad de Símbolos (`@sdd`):** Todo símbolo o regla `BR-*` / contrato `CT-*` lleva su ancla semántica en código:
+  `// @sdd CT-01` / `// @sdd BR-01` (TS/JS/Dart) o `# @sdd CT-01` / `# @sdd BR-01` (Python).
 - **Cero Excepciones Huérfanas:** Las funciones públicas de servicio capturan errores de bajo nivel y devuelven tipos cerrados o excepciones tipadas de dominio.
 - **Tipado Estricto:** Prohibido el uso de tipos genéricos dinámicos (`Any`, `dynamic`, `unknown`) en contratos públicos.
 - **Formateo y Linters:** El código debe superar sin advertencias la ejecución de las herramientas estáticas del lenguaje (`ruff/mypy` en Python, `eslint` en TypeScript/Node, `dart analyze` en Dart).
@@ -193,7 +193,7 @@ Es el primer documento de la carga obligatoria: sin él, el agente no comprende 
 
 ## 2. Principios de Decisión
 
-1. **Contratos antes que implementación:** Ningún comportamiento se codifica sin estar descrito en una propuesta aprobada (`changes/`) o módulo consolidado (`modules/`), salvo parches bajo el protocolo Fast-Path (<3 archivos).
+1. **Contratos antes que implementación (SDD-First absoluto):** Ningún comportamiento o parche se codifica sin estar registrado previamente en una propuesta en `changes/` (`propose-change`) y consolidado en `modules/`. Si el usuario pide un cambio desde el chat, el agente registra primero la propuesta antes de tocar código.
 2. **Una sola fuente de verdad:** Cada regla vive en un único archivo normativo; el resto la referencia.
 3. **Evidencia sobre suposición:** Las decisiones se justifican con requerimientos verificables, no con suposiciones o atajos hipotéticos.
 4. **Reversibilidad y modularidad:** Se prefieren cambios pequeños, atómicos y desacoplados.
@@ -215,7 +215,7 @@ Si una instrucción contradice una regla de contexto o arquitectura, prevalece l
 
 ## 4. Límites No Negociables
 
-- Sin código de producción huérfano sin propuesta consolidada o protocolo Fast-Path.
+- Sin código de producción ni parches sin propuesta registrada en `changes/` y consolidada en `modules/` (prohibido hacer nada sin registro).
 - Sin reglas duplicadas entre archivos.
 - Sin valores visuales literales fuera del sistema de tokens (si aplica a UI).
 - Sin secretos ni credenciales en el repositorio.{forbidden_clause}
@@ -291,7 +291,14 @@ Los módulos se comunican exclusivamente mediante interfaces y contratos públic
 
 ---
 
-## 6. Criterios de Éxito
+## 6. Actores, Límites Operativos y SLAs
+
+- **Actores / Roles:** {m.identity.target_audience} *(completar con roles específicos y permisos del dominio)*.
+- **Límites operativos (cuotas, latencia, presupuesto):** Documentar aquí topes de coste, timeouts de red y límites de concurrencia del producto antes de implementar.
+
+---
+
+## 7. Criterios de Éxito
 
 - Validación del 100% de los quality gates deterministas (`harness-validator`, `preflight`, `sync-sdd`).
 - Arquitectura desacoplada y verificable con suite de tests automatizada (`{m.stack.test_command}`).
@@ -360,7 +367,8 @@ Reglas de dependencia:
 
 - **Invariante 1 (Aislamiento de Módulo):** Cada módulo opera dentro de sus rutas autorizadas especificadas en su archivo de scope (`block_<modulo>.md`).
 - **Invariante 2 (Persistencia Desacoplada):** El almacenamiento ({m.architecture.persistence}) se accede únicamente a través de contratos y repositorios tipados.
-- **Invariante 3 (Privacidad Garantizada):** Cero telemetría de usuario final en todo el proyecto ({m.platform.privacy_policy}).{forbidden_section}
+- **Invariante 3 (Privacidad Garantizada):** Cero telemetría de usuario final en todo el proyecto ({m.platform.privacy_policy}).
+- **Invariante 4 (Modelo de Errores y Concurrencia):** Toda operación pública que pueda fallar devuelve un tipo `Result`/excepción de dominio tipada; los cambios de estado compartido son atómicos e idempotentes.{forbidden_section}
 """
 
     def _build_project_structure(self, m: BootstrapManifest, folder: str) -> str:
@@ -496,17 +504,21 @@ La única autoridad para colores, espacios, tipografías y bordes es `.ai-harnes
     def _build_coding_standards(self, m: BootstrapManifest) -> str:
         lang = m.stack.language.lower()
         if "python" in lang:
-            tooling = "Ruff (linter y formateador) y Mypy (chequeo estricto de tipos)"
+            tooling = "Ruff (linter y formateador) y Mypy (chequeo estricto de tipos), si están configurados"
             style_rule = "- Respeto estricto a PEP 8 y anotaciones de tipo completas en contratos públicos."
+            naming_var = "snake_case"
         elif "node" in lang or "type" in lang or "java" in lang:
-            tooling = "ESLint y Prettier con configuración estricta"
+            tooling = "TypeScript (`tsc --noEmit`) y linter configurado en `package.json`"
             style_rule = "- Prohibido el uso de `any` en interfaces públicas y contratos exportados."
+            naming_var = "camelCase"
         elif "dart" in lang or "flutter" in lang:
-            tooling = "dart analyze con flutter_lints estricto"
-            style_rule = "- Constructor const en todos los widgets inmutables y tipado fuerte."
+            tooling = "`dart analyze` con `flutter_lints` estricto"
+            style_rule = "- Constructor `const` en todos los widgets inmutables y tipado fuerte."
+            naming_var = "lowerCamelCase"
         else:
-            tooling = "Linters y formateadores oficiales del lenguaje"
+            tooling = "Linters y formateadores oficiales del lenguaje configurados en el proyecto"
             style_rule = "- Convenciones idiomáticas canónicas y tipado estricto."
+            naming_var = "convención idiomática del lenguaje"
 
         return f"""# Estándares de Código — {m.identity.name}
 
@@ -525,16 +537,16 @@ Convenciones técnicas, linters obligatorios y disciplina de calidad para {m.sta
 ## 2. Nomenclatura y Organización
 
 - Clases, contratos y tipos en `PascalCase`.
-- Funciones, métodos y variables en snake_case (o camelCase según estándar del lenguaje).
+- Funciones, métodos y variables en `{naming_var}`.
 - Constantes inmutables en `SCREAMING_SNAKE_CASE`.
-- Archivos y carpetas en minúsculas separadas por guiones o guiones bajos consistentes.
+- Archivos y carpetas consistentes con la estructura real del proyecto.
 
 ---
 
 ## 3. Estándares Transversales y Disciplina de Calidad
 
-- **Trazabilidad de Símbolos:** Todo símbolo público relevante lleva comentario de trazabilidad hacia su contrato en OpenSpec:
-  `/// Spec: MOD-<modulo> / CT-<id>`
+- **Trazabilidad de Símbolos (`@sdd`):** Todo símbolo o regla `BR-*` / contrato `CT-*` lleva su ancla semántica en código:
+  `// @sdd CT-01` / `// @sdd BR-01` (TS/JS/Dart) o `# @sdd CT-01` / `# @sdd BR-01` (Python).
 - **Cero Excepciones Huérfanas:** Las funciones públicas capturan errores de bajo nivel y devuelven tipos cerrados o excepciones tipadas de dominio.
 - **Tipado Estricto:** Prohibido el uso de tipos dinámicos o comodines en contratos públicos.
 - **Pruebas de Regresión:** Todo fallo o bug detectado requiere al menos un test unitario que lo reproduzca antes de aplicar la corrección.
@@ -564,7 +576,7 @@ La suite de pruebas automatizadas se ejecuta mediante:
    - Ejecución ultrarrápida en memoria; cero I/O a servicios externos reales.
 2. **Integración (`tests/integration/`):**
    - Validan la comunicación entre módulos y el flujo de orquestación.
-   - Uso de bases de datos embebidas o mocks deterministas.
+   - Uso de {f'almacenamiento aislado ({m.architecture.persistence}) o ' if m.architecture.persistence != 'none' else ''}mocks deterministas en memoria.
 3. **Fixtures Deterministas (`tests/fixtures/`):**
    - Payloads estáticos reproducibles para pruebas sin dependencia de red.
 
@@ -574,7 +586,7 @@ La suite de pruebas automatizadas se ejecuta mediante:
 
 - **Determinismo:** Ningún test depende de reloj no mockeado, llamadas a internet o estados aleatorios.
 - **Aislamiento:** Cada prueba es independiente y puede ejecutarse en cualquier orden.
-- **Paridad con OpenSpec:** Cada contrato `CT-NN` debe contar con su correspondiente test `TC-NN`.
+- **Paridad con OpenSpec:** Cada contrato `CT-*` y flujo del `Mapa de Implementación` debe contar con su archivo de pruebas existente en disco (verificado por `sync-sdd`).
 """
 
     def _build_security_privacy(self, m: BootstrapManifest) -> str:
@@ -598,4 +610,11 @@ Política de privacidad, protección de datos y gestión segura de secretos.
 - **Ignorado en Git:** El archivo `.env` está estrictamente registrado en `.gitignore` y protegido por `.aiignore`.
 - **Principio de Mínimo Privilegio:** Los tokens de servicios externos se configuran con los permisos mínimos requeridos para su función.
 - **Rotación Inmediata:** Si un secreto se expone accidentalmente, se revoca en el proveedor de inmediato y se documenta un ADR de remediación.
+
+---
+
+## 3. Clasificación de Datos (PII) y Política de Logs
+
+- **Datos sensibles / PII:** Nunca se registran tokens, contraseñas, cabeceras `Authorization` ni datos personales en logs o `ephemeral_feedback/`.
+- **Validación de entrada:** Toda entrada externa (HTTP, CLI, archivos) se valida en la frontera antes de pasar al dominio.
 """

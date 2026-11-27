@@ -18,9 +18,27 @@ from common import find_project_root, read_text, source_files
 from models import CheckResult, CheckStatus, CheckViolation
 
 VAR_FIELD = re.compile(r"^\s*var\s+[A-Za-z_]\w*\s*;", re.MULTILINE)
-DYNAMIC = re.compile(r"\b(?:dynamic|any)\b")
+# Evita falsos positivos con la función builtin any() de Python
+DYNAMIC = re.compile(r"\b(?:dynamic|any)\b(?!\s*\()")
 EMPTY_CATCH = re.compile(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", re.DOTALL)
 PRINT_LOG = re.compile(r"(?<![\w.])(?:print|console\.log)\s*\(")
+
+CONTRACT_PATH_MARKERS = ("/domain/", "/data/", "/contracts/", "/services/", "/engine/", "/core/")
+TEST_FILE_PATTERNS = ("_test.dart", ".test.ts", ".spec.ts", ".test.tsx", ".spec.tsx", "_test.py")
+
+
+def _strip_comments_preserve_lines(content: str) -> str:
+    """Reemplaza comentarios de línea y bloque por espacios conservando saltos de línea."""
+    def _blank_block(match: re.Match[str]) -> str:
+        return "".join("\n" if ch == "\n" else " " for ch in match.group(0))
+
+    no_blocks = re.sub(r"/\*.*?\*/", _blank_block, content, flags=re.DOTALL)
+    return re.sub(r"(?://|#).*$", "", no_blocks, flags=re.MULTILINE)
+
+
+def _is_test_file(path: Path) -> bool:
+    name = path.name
+    return name.startswith("test_") or name.endswith(TEST_FILE_PATTERNS)
 
 
 def run(scope_path: Path, strict: bool = False) -> CheckResult:
@@ -43,11 +61,14 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
         )
 
     for path in source_files(root):
-        content = read_text(path)
+        if _is_test_file(path):
+            continue
+        raw_content = read_text(path)
+        content = _strip_comments_preserve_lines(raw_content)
         relative = path.relative_to(root).as_posix()
 
-        # Chequear inmutabilidad en capas de datos y dominio
-        if "/domain/" in relative or "/data/" in relative:
+        # Chequear inmutabilidad y tipado estricto en capas de dominio, contratos y núcleo
+        if any(marker in relative for marker in CONTRACT_PATH_MARKERS):
             for match in VAR_FIELD.finditer(content):
                 line = content[: match.start()].count("\n") + 1
                 violations.append(
@@ -55,7 +76,7 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
                         file_path=path,
                         line=line,
                         rule_id="MUTABLE-FIELD",
-                        message="Mutable field declaration in domain/data layer. Fields must be final / const.",
+                        message="Mutable field declaration in domain/contract layer. Fields must be final / const.",
                     )
                 )
 
@@ -66,24 +87,23 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
                         file_path=path,
                         line=line,
                         rule_id="FORBIDDEN-DYNAMIC-ANY",
-                        message="Forbidden 'dynamic' or 'any' type in domain/data contract. Use strict typed models.",
+                        message="Forbidden 'dynamic' or 'any' type in domain/contract layer. Use strict typed models.",
                     )
                 )
 
         # Chequear print / console.log en código de producción
-        if not path.name.endswith(("_test.dart", ".test.ts", ".spec.ts", "_test.py")):
-            for match in PRINT_LOG.finditer(content):
-                line = content[: match.start()].count("\n") + 1
-                violations.append(
-                    CheckViolation(
-                        file_path=path,
-                        line=line,
-                        rule_id="RAW-PRINT-LOG",
-                        message=f"Raw '{match.group(0).strip()}' found in production code. Use the centralized structured logger.",
-                    )
+        for match in PRINT_LOG.finditer(content):
+            line = content[: match.start()].count("\n") + 1
+            violations.append(
+                CheckViolation(
+                    file_path=path,
+                    line=line,
+                    rule_id="DEBUG-LOG",
+                    message="Debug print/console.log left in production code. Use structured logger.",
                 )
+            )
 
-        # Chequear catch vacío
+        # Chequear bloques catch vacíos
         for match in EMPTY_CATCH.finditer(content):
             line = content[: match.start()].count("\n") + 1
             violations.append(
@@ -91,7 +111,7 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
                     file_path=path,
                     line=line,
                     rule_id="EMPTY-CATCH",
-                    message="Empty catch block hides failures silently. Log or rethrow with contextual Failure.",
+                    message="Empty catch block silently swallows errors. Handle or rethrow typed error.",
                 )
             )
 

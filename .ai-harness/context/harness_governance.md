@@ -72,7 +72,7 @@ Todo store global, motor de cálculo, algoritmo de dominio o capa de persistenci
 ## 6. Convenciones de nombre
 
 - Módulos vivos: `MOD-<slug>` en `.ai-harness/sdd/modules/<slug>.md`.
-- Propuestas de cambio: `[YYYY-MM]-<slug>` en `.ai-harness/sdd/changes/`.
+- Propuestas de cambio: `[YYYY-MM-DD]-<slug>` en `.ai-harness/sdd/changes/`.
 - Scopes: `block_<área>.md`.
 - Skills: `<nombre>/skill.yaml`, `<nombre>/runner.py`, `.agents/skills/<nombre>/SKILL.md`.
 - Modos de fallo: `<prefijo>-NNN`, con el prefijo declarado en la configuración.

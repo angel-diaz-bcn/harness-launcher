@@ -155,7 +155,7 @@ class Prompter:
         def_name = self.digest.suggested_name or "MiProducto"
         name = self._ask_text(
             "Nombre oficial del proyecto",
-            "Identifica el producto, repositorios y la spec de arranque CMP-00.",
+            "Identifica el producto, repositorios y los módulos OpenSpec.",
             "docs/03-contexto.md (project_overview.md)",
             default=def_name,
         )
@@ -344,8 +344,31 @@ class Prompter:
 
         focus_nav = False
         css_fw = ""
-        key_components = ["Header", "Sidebar", "Button", "Card", "Table", "Modal"]
+        theme_pref = "dark"
+        key_components: list[str] = []
         if has_ui:
+            theme_choice = self._ask_choice(
+                "Tema visual principal del producto",
+                "Define la polaridad base de tokens.json (dark, light o adaptive) sin inventar paleta.",
+                "docs/06-design-system.md",
+                [
+                    ("dark", "Tema oscuro por defecto."),
+                    ("light", "Tema claro por defecto."),
+                    ("adaptive", "Soporte dual claro/oscuro según preferencia del sistema."),
+                ],
+                ai_recommendation="dark para herramientas técnicas/consolas; light/adaptive para apps de consumo.",
+                default_index=1,
+            )
+            theme_pref = theme_choice.strip().lower()
+
+            kc_raw = self._ask_text(
+                "Vistas o componentes clave del producto (separados por coma; Enter si se definirá después)",
+                "Evita blueprints genéricos inventados en 05-pages.md y 04-components.md.",
+                "docs/06-design-system.md",
+                default="",
+            )
+            if kc_raw.strip():
+                key_components = [c.strip() for c in kc_raw.split(",") if c.strip()]
             if stype == StackType.NODE or any("web" in p.lower() for p in platform_list):
                 css_choice = self._ask_choice(
                     "Framework CSS o sistema de estilos preferido",
@@ -519,6 +542,7 @@ class Prompter:
             platform=PlatformConfig(platforms=platform_list, privacy_policy=privacy),
             ui=UIConfig(
                 has_ui=has_ui,
+                theme_preference=theme_pref,
                 focus_navigation_required=focus_nav,
                 css_framework=css_fw,
                 key_components=key_components if has_ui else [],

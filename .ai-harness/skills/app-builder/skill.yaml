@@ -1,0 +1,29 @@
+name: app-builder
+version: 2.0.0
+description: >-
+  Orquestador end-to-end SDD-First + Spec Anchor para construir aplicaciones sobre el chasis
+  del arnés ejecutando contratos, guardrails, TDD y puertas deterministas multi-stack.
+cli_dependencies:
+  - python
+inputs:
+  phase:
+    type: string
+    description: Fase a verificar (all | 1 | 2 | 3 | 4). Por defecto all.
+    required: false
+  status:
+    type: boolean
+    description: Muestra el estado de requisitos, módulos SDD y gates sin modificar archivos.
+    required: false
+  dry_run:
+    type: boolean
+    description: Simula el plan de ejecución de fases y gates sin ejecutar comandos destructivos.
+    required: false
+  json:
+    type: boolean
+    description: Emite el informe de verificación en formato JSON.
+    required: false
+outputs:
+  exit_code:
+    type: integer
+    description: 0 si las fases y gates verificados pasan limpios; 1 si falla algún gate.
+command: python .ai-harness/skills/app-builder/runner.py

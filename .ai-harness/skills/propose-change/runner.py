@@ -30,7 +30,7 @@ def main() -> None:
     changes_dir = sdd_dir / "changes"
 
     import re
-    date_prefix = datetime.now().strftime("%Y-%m")
+    date_prefix = datetime.now().strftime("%Y-%m-%d")
     clean_slug = re.sub(r"[^a-zA-Z0-9_-]", "-", args.slug.strip().lower()).strip("-")
     change_folder_name = f"{date_prefix}-{clean_slug}"
     target_change_dir = changes_dir / change_folder_name
@@ -51,6 +51,7 @@ def main() -> None:
     # Personalizar propuesta
     proposal_content = (
         proposal_template.replace("[Título Breve del Cambio]", title)
+        .replace("[YYYY-MM-DD]-[slug-del-cambio]", change_folder_name)
         .replace("[YYYY-MM]-[slug-del-cambio]", change_folder_name)
         .replace("[Título del cambio]", title)
         .replace("MOD-[slug]", args.module)

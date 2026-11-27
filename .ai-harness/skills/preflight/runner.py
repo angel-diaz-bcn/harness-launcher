@@ -23,6 +23,7 @@ if str(skills_dir) not in sys.path:
     sys.path.insert(0, str(skills_dir))
 
 from harness_config import invariant_profile, load_config, require_dependencies
+from checks.common import find_project_root as _find_project_root
 
 require_dependencies()
 
@@ -49,14 +50,6 @@ def _load_check_module(filename: str, profile_check: bool = False) -> Any:
         spec.loader.exec_module(module)
         return module
     raise ImportError(f"Cannot load preflight check: {file_path}")
-
-
-def _find_project_root(target: Path) -> Path | None:
-    start = target if target.is_dir() else target.parent
-    for candidate in (start, *start.parents):
-        if (candidate / "pubspec.yaml").exists():
-            return candidate
-    return None
 
 
 def _save_failure(project_root: Path, results: list[CheckResult]) -> None:

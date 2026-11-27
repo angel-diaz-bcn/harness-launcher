@@ -55,10 +55,11 @@ CANONICAL_SECTIONS: list[tuple[str, str, re.Pattern[str]]] = [
 
 
 def _frontmatter_value(content: str, key: str) -> str | None:
-    match = re.search(rf"^{re.escape(key)}:\s*(.+)$", content, re.MULTILINE)
+    match = re.search(rf"^{re.escape(key)}:[ \t]*(.+)$", content, re.MULTILINE)
     if not match:
         return None
-    return match.group(1).strip().strip("\"'")
+    raw = re.sub(r"\s+#.*$", "", match.group(1)).strip()
+    return raw.strip("\"'")
 
 
 def _has_implementation_map(content: str, map_heading: str) -> bool:
@@ -171,7 +172,8 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
             else:
                 known_modules.add(mod_id)
 
-            for req_key in ("target_path", "version", "last_updated"):
+            has_target_paths = bool(re.search(r"^target_paths:", content, re.MULTILINE))
+            for req_key in ("version", "last_updated"):
                 if not _frontmatter_value(content, req_key):
                     violations.append(
                         ValidationViolation(
@@ -184,6 +186,16 @@ def run(harness_root: Path, strict: bool = False, fix: bool = False) -> SubCheck
                     )
 
             target_path_str = _frontmatter_value(content, "target_path")
+            if not target_path_str and not has_target_paths:
+                violations.append(
+                    ValidationViolation(
+                        component="sdd",
+                        file_path=mod_file,
+                        rule_id="SDD-MODULE-MISSING-METADATA",
+                        message=f"El módulo '{mod_file.name}' no declara 'target_path' ni 'target_paths' en su cabecera YAML.",
+                        severity="ERROR",
+                    )
+                )
             if target_path_str:
                 target_p = workspace_root / target_path_str.strip().strip("\"'")
                 if strict and not target_p.exists():

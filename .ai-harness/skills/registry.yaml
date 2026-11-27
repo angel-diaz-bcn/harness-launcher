@@ -16,13 +16,13 @@ skills:
     status: active
     command: python .ai-harness/skills/preflight/runner.py
     doc: .agents/skills/preflight/SKILL.md
-    description: Valida código Flutter, arquitectura, tokens e invariantes P2P.
+    description: Valida código, arquitectura, contratos, tokens UI y dependencias multi-stack.
 
   - name: sync-sdd
     status: active
     command: python .ai-harness/skills/sync-sdd/runner.py
     doc: .agents/skills/sync-sdd/SKILL.md
-    description: Audita la sincronización entre módulos OpenSpec, tareas activas y código.
+    description: Audita la sincronización bidireccional OpenSpec + Spec Anchor (@sdd) entre módulos, mapas, tests y código.
 
   - name: propose-change
     status: active
@@ -40,7 +40,19 @@ skills:
     status: active
     command: python .ai-harness/skills/launch-app/runner.py
     doc: .agents/skills/launch-app/SKILL.md
-    description: Arranca la app Flutter en el dispositivo o plataforma indicada.
+    description: Arranca la aplicación según el stack y comando configurado en harness.config.yaml.
+
+  - name: harness-status
+    status: active
+    command: python .ai-harness/skills/harness-status/runner.py
+    doc: .agents/skills/harness-status/SKILL.md
+    description: Panel unificado de salud del arnés (validador, preflight, cobertura @sdd, deriva y propuestas).
+
+  - name: app-builder
+    status: active
+    command: python .ai-harness/skills/app-builder/runner.py
+    doc: .agents/skills/app-builder/SKILL.md
+    description: Orquestador end-to-end SDD-First + Spec Anchor para construir la aplicación con TDD y gates deterministas.
 
   - name: git-publish
     status: active

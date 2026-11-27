@@ -82,10 +82,55 @@ RANGE_RE = re.compile(r"\b(?:BR|CT)-[A-Z0-9_-]*\d+\.\.\d+")
 
 
 def _value(content: str, key: str) -> str | None:
-    match = re.search(rf"^{re.escape(key)}:\s*(.+)$", content, re.MULTILINE)
+    match = re.search(rf"^{re.escape(key)}:[ \t]*(.+)$", content, re.MULTILINE)
     if not match:
         return None
-    return match.group(1).strip().strip("\"'")
+    raw = re.sub(r"\s+#.*$", "", match.group(1)).strip()
+    return raw.strip("\"'")
+
+
+def _extract_target_paths(content: str) -> list[str]:
+    """Extrae target_paths (lista YAML) y/o target_path (único) de la cabecera del módulo."""
+    paths: list[str] = []
+
+    # 1. Buscar bloque YAML target_paths:
+    block_match = re.search(r"^target_paths:[ \t]*(.*)$", content, re.MULTILINE)
+    if block_match:
+        inline = block_match.group(1).strip()
+        if inline.startswith("[") and inline.endswith("]"):
+            for part in inline[1:-1].split(","):
+                clean = part.strip().strip("\"'")
+                if clean and clean not in paths:
+                    paths.append(clean)
+        else:
+            rest = content[block_match.end():].splitlines()
+            for line in rest[1:] if rest and rest[0] == "" else rest:
+                m_item = re.match(r"^\s+-\s+(.+)$", line)
+                if m_item:
+                    clean = m_item.group(1).strip().strip("\"'")
+                    if clean and clean not in paths:
+                        paths.append(clean)
+                elif line.strip():
+                    break
+
+    # 2. Fallback / complemento con target_path único
+    single = _value(content, "target_path")
+    if single and single not in paths:
+        paths.append(single)
+
+    return paths
+
+
+def _hash_targets(paths: list[Path]) -> str:
+    """Calcula un hash determinista combinado para uno o varios targets (archivos o directorios)."""
+    digest = hashlib.sha256()
+    for path in sorted(paths, key=lambda p: p.as_posix()):
+        rel = path.relative_to(workspace_root).as_posix().encode("utf-8")
+        digest.update(rel)
+        digest.update(b"\0")
+        digest.update(_hash_target(path).encode("ascii"))
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def _strip_fenced_code(content: str) -> str:
@@ -158,15 +203,14 @@ def _is_placeholder_cell(cell: str) -> bool:
     return False
 
 
-def _parse_implementation_map(content: str, map_heading: str) -> list[tuple[str, str]]:
-    """Extrae pares (simbolo, ruta_en_disco) de la tabla bajo Mapa de Implementación."""
+def _parse_implementation_map(content: str, map_heading: str) -> list[tuple[str, str, str]]:
+    """Extrae tuplas (simbolo, ruta_en_disco, ruta_test) de la tabla bajo Mapa de Implementación."""
     heading_pattern = re.compile(
         rf"^#{{1,6}}\s+(?:\d+\.\s*)?{re.escape(map_heading)}\s*$",
         re.IGNORECASE | re.MULTILINE,
     )
     match = heading_pattern.search(content)
     if not match:
-        # Fallback tolerante a tilde/mayúsculas
         match = re.search(
             r"^#{1,6}\s+(?:\d+\.\s*)?Mapa\s+de\s+Implementaci[oó]n\s*$",
             content,
@@ -195,17 +239,105 @@ def _parse_implementation_map(content: str, map_heading: str) -> list[tuple[str,
     header = [h.lower() for h in rows[0]]
     path_idx = next((i for i, h in enumerate(header) if "ruta" in h or "path" in h or "disco" in h), 2)
     sym_idx = next((i for i, h in enumerate(header) if "símbolo" in h or "simbolo" in h or "symbol" in h), 1)
+    test_idx = next((i for i, h in enumerate(header) if "prueba" in h or "test" in h or "verificaci" in h), 3)
 
-    entries: list[tuple[str, str]] = []
+    entries: list[tuple[str, str, str]] = []
     for row in rows[1:]:
         if len(row) <= path_idx:
             continue
         raw_path = row[path_idx].strip()
         raw_sym = row[sym_idx].strip() if len(row) > sym_idx else ""
+        raw_test = row[test_idx].strip() if len(row) > test_idx else ""
         if _is_placeholder_cell(raw_path):
             continue
-        entries.append((raw_sym, raw_path))
+        clean_test = "" if _is_placeholder_cell(raw_test) else raw_test
+        entries.append((raw_sym, raw_path, clean_test))
     return entries
+
+
+def _detect_anchor_stuffing(anchors: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Detecta archivos donde >=3 anclas @sdd están apiladas en cabecera o líneas consecutivas."""
+    by_file: dict[str, list[int]] = {}
+    for a in anchors:
+        by_file.setdefault(a["file"], []).append(int(a["line"]))
+
+    warnings: list[dict[str, str]] = []
+    for rel_file, lines in sorted(by_file.items()):
+        unique_lines = sorted(set(lines))
+        if len(unique_lines) < 3:
+            continue
+        in_header = all(ln <= 15 for ln in unique_lines)
+        consecutive_run = 1
+        max_run = 1
+        for i in range(1, len(unique_lines)):
+            if unique_lines[i] <= unique_lines[i - 1] + 1:
+                consecutive_run += 1
+                max_run = max(max_run, consecutive_run)
+            else:
+                consecutive_run = 1
+        if in_header or max_run >= 3:
+            warnings.append(
+                {
+                    "rule_id": "SDD-ANCHOR-STUFFING",
+                    "file": rel_file,
+                    "count": str(len(unique_lines)),
+                    "reason": "apiladas en cabecera" if in_header else "apiladas en líneas consecutivas",
+                }
+            )
+    return warnings
+
+
+def _find_uncovered_source_dirs(raw_modules: list[dict]) -> list[str]:
+    """Detecta directorios de primer nivel en src/ o lib/ sin módulo en modules/."""
+    if not raw_modules:
+        return []
+    declared_targets = [
+        Path(t.rstrip("/")).as_posix()
+        for m in raw_modules
+        for t in m.get("target_strs", [])
+    ]
+    uncovered: list[str] = []
+    for root_name in ("src", "lib"):
+        root_dir = workspace_root / root_name
+        if not root_dir.is_dir():
+            continue
+        for child in sorted(root_dir.iterdir()):
+            if not child.is_dir() or child.name.startswith((".", "_")) or child.name in IGNORED_DIRS:
+                continue
+            rel = child.relative_to(workspace_root).as_posix()
+            is_covered = any(
+                rel == t or rel.startswith(f"{t}/") or t.startswith(f"{rel}/")
+                for t in declared_targets
+            )
+            if not is_covered:
+                uncovered.append(rel)
+    return uncovered
+
+
+def _find_uncovered_source_files(raw_modules: list[dict]) -> list[str]:
+    """Audita Código -> Spec: detecta archivos fuente en src/, lib/ o scripts/ fuera de todo MOD-*."""
+    if not raw_modules:
+        return []
+    declared_targets = [
+        Path(t.rstrip("/")).as_posix()
+        for m in raw_modules
+        for t in m.get("target_strs", [])
+    ]
+    uncovered: list[str] = []
+    for root_name in ("src", "lib", "scripts"):
+        root_dir = workspace_root / root_name
+        if not root_dir.is_dir():
+            continue
+        for item in sorted(root_dir.rglob("*")):
+            if any(part in IGNORED_DIRS for part in item.parts):
+                continue
+            if not item.is_file() or item.suffix.lower() not in TEXT_EXTENSIONS:
+                continue
+            rel = item.relative_to(workspace_root).as_posix()
+            if any(rel == t or rel.startswith(f"{t}/") for t in declared_targets):
+                continue
+            uncovered.append(rel)
+    return uncovered
 
 
 def _scan_sdd_anchors(target_path: Path, default_mod_id: str) -> list[dict[str, str]]:
@@ -319,7 +451,8 @@ def main() -> None:
                 continue
             content = mod_path.read_text(encoding="utf-8", errors="ignore")
             mod_id = _value(content, "module_id") or mod_path.stem
-            target_str = _value(content, "target_path") or ""
+            target_strs = _extract_target_paths(content)
+            target_str = ", ".join(target_strs)
             version = _value(content, "version") or "1.0.0"
             defined_ids = _extract_spec_ids(content)
             spec_rules = _extract_spec_rules_with_severity(content)
@@ -330,6 +463,7 @@ def main() -> None:
                     "content": content,
                     "mod_id": mod_id,
                     "target_str": target_str,
+                    "target_strs": target_strs,
                     "version": version,
                     "spec_rules": spec_rules,
                 }
@@ -338,19 +472,24 @@ def main() -> None:
     items: list[SddSyncItem] = []
     drift_modules: list[str] = []
     all_missing_map_paths: list[dict[str, str]] = []
+    all_missing_test_paths: list[dict[str, str]] = []
+    all_directory_map_paths: list[dict[str, str]] = []
     all_missing_symbols: list[dict[str, str]] = []
     all_orphan_anchors: list[dict[str, str]] = []
     all_unanchored_rules: list[dict[str, str]] = []
+    all_anchor_stuffing: list[dict[str, str]] = []
     seen_anchors: set[tuple[str, str, str, str]] = set()
     anchored_ids_by_module: dict[str, set[str]] = {}
     scanned_anchors_by_mod: dict[str, list[dict[str, str]]] = {}
 
-    # Pre-escaneo de anclas @sdd en todos los target_path para soportar anclas cruzadas MOD-x:BR-y
+    # Pre-escaneo de anclas @sdd en todos los target_paths para soportar anclas cruzadas MOD-x:BR-y
     for mod in raw_modules:
         mod_id = mod["mod_id"]
-        target_str = mod["target_str"]
-        target_path = workspace_root / target_str if target_str else None
-        anchors = _scan_sdd_anchors(target_path, mod_id) if (target_path and target_path.exists()) else []
+        anchors: list[dict[str, str]] = []
+        for t_str in mod["target_strs"]:
+            t_path = workspace_root / t_str
+            if t_path.exists():
+                anchors.extend(_scan_sdd_anchors(t_path, mod_id))
         scanned_anchors_by_mod[mod_id] = anchors
         for anchor in anchors:
             anchored_ids_by_module.setdefault(anchor["module"], set()).add(anchor["anchor_id"])
@@ -361,37 +500,56 @@ def main() -> None:
         content: str = mod["content"]
         mod_id: str = mod["mod_id"]
         target_str: str = mod["target_str"]
+        target_strs: list[str] = mod["target_strs"]
         version: str = mod["version"]
 
-        target_path = workspace_root / target_str if target_str else None
-        has_target = target_path.exists() if target_path else False
+        target_paths = [workspace_root / t for t in target_strs]
+        existing_targets = [p for p in target_paths if p.exists()]
+        missing_targets = [t for t, p in zip(target_strs, target_paths) if not p.exists()]
+        has_target = len(target_strs) > 0 and len(missing_targets) == 0
 
         mod_hash = _hash_file(mod_path)
-        target_hash = _hash_target(target_path) if has_target and target_path else ""
+        target_hash = _hash_targets(existing_targets) if existing_targets else ""
         prev = previous_state.get("modules", {}).get(mod_id)
 
-        # 2a. Validar rutas y símbolos del Mapa de Implementación
+        # 2a. Validar rutas, tests y símbolos del Mapa de Implementación
         mod_missing_paths: list[str] = []
+        mod_missing_tests: list[str] = []
+        mod_dir_paths: list[str] = []
         mod_missing_symbols: list[str] = []
-        for sym, rel_disk_path in _parse_implementation_map(content, map_heading):
+        for sym, rel_disk_path, rel_test_path in _parse_implementation_map(content, map_heading):
             disk_file = workspace_root / rel_disk_path
             if not disk_file.exists():
                 mod_missing_paths.append(rel_disk_path)
                 all_missing_map_paths.append({"module": mod_id, "path": rel_disk_path})
+            elif disk_file.is_dir():
+                mod_dir_paths.append(rel_disk_path)
+                all_directory_map_paths.append({"module": mod_id, "path": rel_disk_path})
             elif args.strict and sym and not _is_placeholder_cell(sym):
                 clean_sym = sym.split("::")[-1].strip()
-                if disk_file.is_file():
+                if clean_sym:
                     file_text = disk_file.read_text(encoding="utf-8", errors="ignore")
-                    if clean_sym and clean_sym not in file_text:
+                    if clean_sym not in file_text:
                         mod_missing_symbols.append(f"{rel_disk_path}::{clean_sym}")
                         all_missing_symbols.append(
                             {"module": mod_id, "path": rel_disk_path, "symbol": clean_sym}
                         )
 
-        # 2b. Auditar anclas semánticas @sdd en target_path (huérfanas y reglas CRITICAL sin ancla)
+            if rel_test_path:
+                test_file = workspace_root / rel_test_path
+                if not test_file.exists():
+                    mod_missing_tests.append(rel_test_path)
+                    all_missing_test_paths.append({"module": mod_id, "path": rel_test_path})
+
+        # 2b. Auditar anclas semánticas @sdd en target_paths (huérfanas, stuffing y sin ancla)
         mod_orphans: list[dict[str, str]] = []
-        if has_target and target_path:
-            for anchor in scanned_anchors_by_mod.get(mod_id, []):
+        mod_stuffing_msgs: list[str] = []
+        if existing_targets:
+            mod_scanned = scanned_anchors_by_mod.get(mod_id, [])
+            for w in _detect_anchor_stuffing(mod_scanned):
+                mod_stuffing_msgs.append(f"{w['file']} ({w['count']} anclas {w['reason']})")
+                all_anchor_stuffing.append({**w, "module": mod_id})
+            for anchor in mod_scanned:
                 key = (anchor["file"], anchor["line"], anchor["module"], anchor["anchor_id"])
                 known_ids = module_ids_map.get(anchor["module"])
                 if known_ids is None or anchor["anchor_id"] not in known_ids:
@@ -408,7 +566,7 @@ def main() -> None:
                         all_orphan_anchors.append(orphan_entry)
 
         mod_unanchored_rules: list[str] = []
-        if has_target and target_path:
+        if existing_targets:
             anchored_for_mod = anchored_ids_by_module.get(mod_id, set())
             for spec_id, sev in sorted(mod["spec_rules"].items()):
                 if spec_id not in anchored_for_mod:
@@ -432,7 +590,7 @@ def main() -> None:
             details = "Módulo sin target_path declarado"
         elif not has_target:
             state = "MISSING"
-            details = f"El target '{target_str}' no existe en disco"
+            details = f"Target(s) no encontrados en disco: {', '.join(missing_targets)}"
         elif args.baseline:
             state = "PRESENT"
             details = "Línea base (spec + target) registrada"
@@ -469,9 +627,15 @@ def main() -> None:
 
         if mod_missing_paths:
             details += f" | Rutas rotas en Mapa de Implementación: {', '.join(mod_missing_paths)}"
+        if mod_missing_tests:
+            details += f" | Tests ausentes en Mapa de Implementación: {', '.join(mod_missing_tests)}"
+        if mod_dir_paths:
+            details += f" | Rutas en Mapa apuntan a directorio (usar archivo): {', '.join(mod_dir_paths)}"
         if mod_orphans:
             orphan_ids = ", ".join(f"{o['anchor_id']} ({o['file']}:{o['line']})" for o in mod_orphans)
             details += f" | Anclas @sdd huérfanas [SDD-ORPHAN-ANCHOR]: {orphan_ids}"
+        if mod_stuffing_msgs:
+            details += f" | Anchor stuffing [SDD-ANCHOR-STUFFING]: {'; '.join(mod_stuffing_msgs)}"
         if mod_unanchored_rules:
             details += (
                 f" | Reglas/Contratos sin ancla @sdd [SDD-UNANCHORED-SPEC]: "
@@ -498,9 +662,12 @@ def main() -> None:
                 drift_detected=drift_detected,
                 drift_reason=drift_reason,
                 missing_map_paths=mod_missing_paths,
+                missing_test_paths=mod_missing_tests,
+                directory_map_paths=mod_dir_paths,
                 missing_symbols=mod_missing_symbols,
                 orphan_anchors=mod_orphans,
                 unanchored_rules=mod_unanchored_rules,
+                anchor_stuffing_warnings=mod_stuffing_msgs,
             )
         )
 
@@ -565,20 +732,33 @@ def main() -> None:
     diverged_cnt = sum(1 for i in items if i.sync_state == "DIVERGED")
     missing_cnt = sum(1 for i in items if i.sync_state == "MISSING")
 
+    uncovered_source_dirs = _find_uncovered_source_dirs(raw_modules)
+    uncovered_source_files = _find_uncovered_source_files(raw_modules)
+
     # Criterio de éxito
     is_fast_info = args.tier == "fast" and not args.check and not args.strict
     if is_fast_info:
         is_success = True
     else:
         has_hash_drift = diverged_cnt > 0 or missing_cnt > 0
-        has_map_errors = len(all_missing_map_paths) > 0 or (args.strict and len(all_missing_symbols) > 0)
+        has_map_errors = (
+            len(all_missing_map_paths) > 0
+            or len(all_missing_test_paths) > 0
+            or (args.strict and (len(all_missing_symbols) > 0 or len(all_directory_map_paths) > 0))
+        )
         has_orphans = len(all_orphan_anchors) > 0
         has_unanchored_specs = (args.strict or require_all_anchors) and len(all_unanchored_rules) > 0
+        has_uncovered_code = args.strict and len(uncovered_source_files) > 0
         has_blocking_tasks = (
             any(i.sync_state == "PENDING_TASKS" and (args.strict or i.status == "IMPLEMENTING") for i in items)
         )
         is_success = not (
-            has_hash_drift or has_map_errors or has_orphans or has_unanchored_specs or has_blocking_tasks
+            has_hash_drift
+            or has_map_errors
+            or has_orphans
+            or has_unanchored_specs
+            or has_uncovered_code
+            or has_blocking_tasks
         )
 
     report = SddSyncReport(
@@ -591,9 +771,14 @@ def main() -> None:
         drift_detected=len(drift_modules) > 0,
         drift_modules=drift_modules,
         missing_map_paths=all_missing_map_paths,
+        missing_test_paths=all_missing_test_paths,
+        directory_map_paths=all_directory_map_paths,
         missing_symbols=all_missing_symbols,
         orphan_anchors=all_orphan_anchors,
         unanchored_rules=all_unanchored_rules,
+        anchor_stuffing_warnings=all_anchor_stuffing,
+        uncovered_source_dirs=uncovered_source_dirs,
+        uncovered_source_files=uncovered_source_files,
         pending_changes=pending_changes,
         items=items,
         is_successful=is_success,
@@ -614,6 +799,11 @@ def main() -> None:
             print(f"Rutas rotas en Mapa de Implementación ({len(all_missing_map_paths)}):")
             for entry in all_missing_map_paths:
                 print(f"  - [{entry['module']}] {entry['path']}")
+        if all_missing_test_paths:
+            print("-" * 72)
+            print(f"Tests ausentes en Mapa de Implementación ({len(all_missing_test_paths)}):")
+            for entry in all_missing_test_paths:
+                print(f"  - [{entry['module']}] {entry['path']}")
         if all_orphan_anchors:
             print("-" * 72)
             print(f"Anclas @sdd huérfanas [SDD-ORPHAN-ANCHOR] ({len(all_orphan_anchors)}):")
@@ -621,6 +811,24 @@ def main() -> None:
                 print(
                     f"  - {anchor['file']}:{anchor['line']} -> @sdd {anchor['module']}:{anchor['anchor_id']}"
                 )
+        if all_anchor_stuffing:
+            print("-" * 72)
+            print(f"[WARNING] Posible anchor stuffing [SDD-ANCHOR-STUFFING] ({len(all_anchor_stuffing)}):")
+            for w in all_anchor_stuffing:
+                print(f"  - [{w['module']}] {w['file']} ({w['count']} anclas {w['reason']})")
+        if uncovered_source_dirs:
+            print("-" * 72)
+            print(f"[WARNING] Carpetas de código sin módulo SDD asignado ({len(uncovered_source_dirs)}):")
+            for d in uncovered_source_dirs:
+                print(f"  - {d}/")
+        if uncovered_source_files:
+            level = "ERROR" if args.strict else "WARNING"
+            print("-" * 72)
+            print(f"[{level}] Archivos fuente huérfanos (Código -> Spec) sin módulo MOD-* ({len(uncovered_source_files)}):")
+            for f in uncovered_source_files[:20]:
+                print(f"  - {f}")
+            if len(uncovered_source_files) > 20:
+                print(f"  ... y {len(uncovered_source_files) - 20} más")
         if all_unanchored_rules:
             level = "ERROR" if (args.strict or require_all_anchors) else "WARNING"
             print("-" * 72)
@@ -637,8 +845,9 @@ def main() -> None:
         print(
             f"Módulos: {total_modules} | Cambios activos: {total_changes} | "
             f"Sincronizados: {present_cnt} | Deriva: {diverged_cnt} | "
-            f"Rutas rotas: {len(all_missing_map_paths)} | Anclas huérfanas: {len(all_orphan_anchors)} | "
-            f"Sin ancla: {len(all_unanchored_rules)} | Pendientes: {pending_cnt}"
+            f"Rutas rotas: {len(all_missing_map_paths)} | Tests rotos: {len(all_missing_test_paths)} | "
+            f"Anclas huérfanas: {len(all_orphan_anchors)} | Sin ancla: {len(all_unanchored_rules)} | "
+            f"Pendientes: {pending_cnt}"
         )
 
     sys.exit(0 if report.is_successful else 1)

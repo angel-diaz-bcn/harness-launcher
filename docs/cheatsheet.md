@@ -13,21 +13,24 @@ python -m pip install -r requirements.txt
 # Inicialización asistida del arnés (nuevo proyecto o tras fork)
 python .ai-harness/skills/bootstrap-harness/runner.py --interactive
 
-# Las tres puertas
-python .ai-harness/skills/harness-validator/runner.py
+# Panel unificado y construcción end-to-end
+python .ai-harness/skills/harness-status/runner.py
+python .ai-harness/skills/app-builder/runner.py --phase 1
+python .ai-harness/skills/harness-validator/runner.py --strict
 python .ai-harness/skills/preflight/runner.py
-python .ai-harness/skills/sync-sdd/runner.py
+python .ai-harness/skills/sync-sdd/runner.py --check --strict
+python .ai-harness/skills/harness-status/runner.py
 
 # Modo estricto y salida JSON
 python .ai-harness/skills/harness-validator/runner.py --strict --json
 
-# Auditoría OpenSpec y baseline
-python .ai-harness/skills/sync-sdd/runner.py
+# Auditoría OpenSpec + Spec Anchor y baseline
+python .ai-harness/skills/sync-sdd/runner.py --check --strict
 python .ai-harness/skills/sync-sdd/runner.py --baseline
 
-# Propuestas y consolidación OpenSpec
+# Propuestas y consolidación OpenSpec (prefijo YYYY-MM-DD)
 python .ai-harness/skills/propose-change/runner.py add-oauth --module MOD-auth --title "Google OAuth"
-python .ai-harness/skills/consolidate-change/runner.py 2026-11-add-oauth
+python .ai-harness/skills/consolidate-change/runner.py 2026-11-27-add-oauth
 
 # Arranque (stack Flutter)
 python .ai-harness/skills/launch-app/runner.py --list
@@ -73,13 +76,14 @@ python .ai-harness/skills/git-publish/runner.py status
 | `scopes.required` | Scopes obligatorios |
 | `scopes.path_roots` | Rutas autorizadas |
 | `scopes.forbidden_paths` | Rutas protegidas del arnés |
-| `sdd.engine` / `sdd.paths` | Motor OpenSpec y rutas de specs |
-| `sdd.tiers` | Gobernanza graduada (fast_path / standard / core) |
+| `sdd.engine` / `sdd.strict_sdd_first` | Motor OpenSpec y bloqueo SDD-First absoluto |
+| `sdd.tiers` | Gobernanza graduada (`fast_path` / `standard` / `core`, todos con propuesta) |
 | `memory.failure_prefix` / `.min_failure_modes` | Memoria |
 | `legacy_terms` | Términos heredados prohibidos |
 | `architecture.features` | Features declaradas |
 | `architecture.forbidden_by_feature` | Fronteras entre features |
 | `architecture.forbidden_packages` | Dependencias prohibidas |
+| `ui.tokens_json` / `ui.tokens_source` | Paridad 1:1 de tokens en `preflight` |
 | `ui.token_feature` | Feature con navegación por foco |
 | `invariants.profile` | Perfil de checks (`none` / `streaming`) |
 
@@ -87,7 +91,7 @@ python .ai-harness/skills/git-publish/runner.py status
 
 ## 4. Reglas que no se negocian
 
-1. Sin spec aprobada no hay código de producción.
+1. **SDD-First absoluto:** nada se cambia sin propuesta previa en `changes/` (`propose-change`), ni siquiera en `Fast-Path` o peticiones desde el chat.
 2. Una regla, un archivo. Si aparece dos veces, una copia está mal.
 3. Un fallo se corrige en la causa raíz, nunca desactivando el check.
 4. Prohibidos los valores visuales literales fuera del tema.
@@ -115,8 +119,8 @@ fronteras entre módulos: sí.
 documenta el criterio en `context/`.
 
 **¿Cómo tramito un cambio?**
-→ ¿Trivial o bugfix (<3 archivos)? **Fast-Path** (código + test + preflight).
-→ ¿Nueva feature o cambio de contrato? **OpenSpec** (`propose-change` → `consolidate-change`).
+→ ¿Parche o bugfix (<3 archivos)? **Fast-Path** (`propose-change --tier fast_path` → `consolidate-change` → código + `@sdd` + test + `preflight` + `sync-sdd --check --strict` + `--baseline`).
+→ ¿Nueva feature o cambio de contrato? **OpenSpec** (`propose-change` → `consolidate-change` → código + `@sdd` + tests).
 → ¿Cambio de arquitectura? **OpenSpec + ADR**.
 
 ---
@@ -124,9 +128,10 @@ documenta el criterio en `context/`.
 ## 6. Antes de decir "terminado"
 
 ```
-harness-validator  0
-preflight          0
-sync-sdd           0
-spec actualizada si cambió el comportamiento
+harness-validator --strict  0
+preflight                   0
+sync-sdd --check --strict   0  (y sync-sdd --baseline tras consolidar)
+harness-status              0
+spec, anclas @sdd y Mapa de Implementación actualizados
 failure_modes actualizado si el error era recurrente
 ```

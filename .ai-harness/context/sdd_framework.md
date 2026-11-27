@@ -17,17 +17,20 @@ A diferencia de un enfoque *Spec-first* tradicional (donde la especificación se
 Ninguna funcionalidad o modificación de reglas se programa fuera de este protocolo:
 
 ### Flujo `Standard` y `Core` (Spec → Consolidación → Código → Baseline)
-1. **Propuesta (Delta):** se genera `changes/<YYYY-MM>-<slug>/proposal.md` y `tasks.md` indicando qué añade (`[+]`), modifica (`[~]`) o depreca (`[-]`) del módulo maestro.
+1. **Propuesta (Delta):** se genera `changes/<YYYY-MM-DD>-<slug>/proposal.md` y `tasks.md` indicando qué añade (`[+]`), modifica (`[~]`) o depreca (`[-]`) del módulo maestro.
 2. **Revisión Humana:** el desarrollador valida el impacto conceptual, de contratos `CT-*` y de anclas `@sdd` sin sobrecarga cognitiva.
-3. **Consolidación:** se actualiza la verdad viva en `modules/<modulo>.md` y la propuesta se traslada a `archive/<YYYY-MM>-<slug>/` mediante `consolidate-change`.
+3. **Consolidación:** se actualiza la verdad viva en `modules/<modulo>.md` y la propuesta se traslada a `archive/<YYYY-MM-DD>-<slug>/` mediante `consolidate-change`.
 4. **Implementación:** se implementa el código guiándose por `tasks.md`, actualizando las anclas `@sdd` y el `Mapa de Implementación`.
 5. **Auditoría y Baseline:** se ejecutan `sync-sdd --check` y `preflight`, y tras validar el cierre se refresca la línea base con `sync-sdd --baseline`.
 
-### Flujo `Fast-Path` (Código <3 archivos / Hotfix → Auditoría → Spec → Baseline)
-Cuando un parche o hotfix modifica `<3` archivos de código primero:
-1. Es **obligatorio** ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check` para detectar si el cambio introduce deriva respecto a la spec.
-2. Si el hotfix altera algún contrato `CT-*`, regla de negocio `BR-*` o ruta del `Mapa de Implementación`, se debe actualizar el módulo vivo correspondiente en `modules/*.md` (y sus anclas `@sdd`).
-3. Finalmente se refresca la línea base con `python .ai-harness/skills/sync-sdd/runner.py --baseline`.
+### Regla #1 Absoluta: Nada sin registro SDD-First
+- **Prohibido hacer nada que no quede registrado:** ningún cambio de código (feature, refactor, bugfix o ajuste) puede realizarse sin una propuesta previa en `.ai-harness/sdd/changes/` (`propose-change`) que se consolide en `modules/` y se archive en `archive/`.
+- **Peticiones desde el chat:** si el usuario solicita un cambio directamente en el chat sin haber creado un `proposal.md`, el agente **debe** ejecutar primero `propose-change` (usando `--tier fast_path` si es un parche <3 archivos, o `standard`/`core` según corresponda) antes de modificar cualquier archivo de código.
+
+### Flujo `Fast-Path` (Parche <3 archivos — también con registro obligatorio)
+1. **Registro obligatorio:** el agente crea la propuesta ligera en `changes/<YYYY-MM-DD>-<slug>/` con `propose-change <slug> --tier fast_path`.
+2. **Consolidación y Código:** si altera `CT-*`, `BR-*` o rutas del `Mapa de Implementación`, actualiza `modules/<mod>.md` y consolida con `consolidate-change`; implementa el parche y sus anclas `@sdd`.
+3. **Auditoría y Baseline:** ejecuta `preflight` y `sync-sdd --check --strict`, y refresca la línea base con `sync-sdd --baseline`.
 
 ---
 
@@ -35,7 +38,7 @@ Cuando un parche o hotfix modifica `<3` archivos de código primero:
 
 | Nivel | Cuándo aplica | Requisito SDD | Verificación |
 |---|---|---|---|
-| **Fast-Path** | Parches, hotfixes, ajustes de <3 archivos | Sin propuesta formal; sincronizar spec si afecta `CT-*`/`BR-*`/rutas | Test unitario + `preflight --tier fast` + `sync-sdd --check` + `--baseline` |
+| **Fast-Path** | Parches, hotfixes, ajustes de <3 archivos | Propuesta ligera obligatoria (`--tier fast_path`) en `changes/` → `archive/` | `propose-change` → `consolidate-change` → Test unitario + `preflight` + `sync-sdd --check --strict` + `--baseline` |
 | **Standard** | Nueva funcionalidad, cambio de regla o contrato | Propuesta OpenSpec completa (`changes/`) | `propose-change` → `consolidate-change` → `preflight` + `sync-sdd --check` + `--baseline` |
 | **Core** | Cambios estructurales, arquitectura, protocolo, persistencia | Propuesta OpenSpec + ADR | Estándar + Registro de ADR en `memory/adr/` |
 
@@ -84,11 +87,11 @@ Para vincular el código crítico directamente con su especificación viva sin c
 │   ├── <nombre>-engine.md          # Motores de cálculo, stores o persistencia compleja
 │   └── ...                         # Módulos del dominio
 ├── changes/                        # Propuestas activas (en revisión o implementación)
-│   └── [YYYY-MM]-[slug]/
+│   └── [YYYY-MM-DD]-[slug]/
 │       ├── proposal.md             # Delta de cambio (+ / ~ / -) e impacto en @sdd
 │       └── tasks.md                # Checklist de tareas y puertas deterministas
 ├── archive/                        # Histórico de cambios consolidados
-│   └── [YYYY-MM]-[slug]/           # Propuestas implementadas (inmutables)
+│   └── [YYYY-MM-DD]-[slug]/        # Propuestas implementadas (inmutables)
 └── templates/                      # Plantillas canónicas
     ├── module.template.md
     ├── proposal.template.md

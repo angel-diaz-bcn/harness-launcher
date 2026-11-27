@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from harness_config import load_config
 from models import CheckResult, CheckStatus, CheckViolation
 
 
-def _run(command: list[str], cwd: Path, timeout: int = 60) -> subprocess.CompletedProcess[str] | None:
+def _run(command: list[str], cwd: Path, timeout: int = 120) -> subprocess.CompletedProcess[str] | None:
     try:
         is_win = sys.platform == "win32"
         return subprocess.run(
@@ -37,12 +38,28 @@ def _run(command: list[str], cwd: Path, timeout: int = 60) -> subprocess.Complet
         return None
 
 
+def _run_shell_cmd(command: str, cwd: Path, timeout: int = 120) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(
+            command,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=timeout,
+            shell=True,
+        )
+    except (FileNotFoundError, subprocess.SubprocessError, OSError):
+        return None
+
+
 def run(scope_path: Path, strict: bool = False) -> CheckResult:
     start = time.perf_counter()
     violations: list[CheckViolation] = []
     root = find_project_root(scope_path)
 
-    if root is None or not (root / "lib").exists() and not (root / "src").exists():
+    if root is None or (not (root / "lib").exists() and not (root / "src").exists()):
         # Repositorio plantilla / launcher sin código de producto aún
         return CheckResult(
             check_name="00_code_quality",
@@ -53,7 +70,7 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
 
     stack = get_project_stack(root)
     cfg = load_config(root).get("project", {})
-    test_cmd = cfg.get("test_command")
+    test_cmd = str(cfg.get("test_command", "") or "").strip()
 
     # 1. Stack Flutter / Dart
     if stack in ("flutter", "dart") and (root / "pubspec.yaml").exists():
@@ -80,8 +97,36 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
 
     # 2. Stack Node / TypeScript
     elif stack == "node" and (root / "package.json").exists():
-        if test_cmd and shutil.which("npm"):
-            pass
+        try:
+            pkg_data = json.loads((root / "package.json").read_text(encoding="utf-8", errors="ignore"))
+            scripts = pkg_data.get("scripts", {}) if isinstance(pkg_data, dict) else {}
+        except Exception:
+            scripts = {}
+
+        if shutil.which("npm"):
+            for script_name, rule_id in (("typecheck", "NODE-TYPECHECK"), ("lint", "NODE-LINT"), ("test", "NODE-TEST")):
+                if script_name in scripts:
+                    res = _run(["npm", "run", script_name], cwd=root)
+                    if res and res.returncode != 0:
+                        output = (res.stdout + "\n" + res.stderr).strip()
+                        violations.append(
+                            CheckViolation(
+                                file_path=root / "package.json",
+                                rule_id=rule_id,
+                                message=f"'npm run {script_name}' failed:\n{output[:500]}",
+                            )
+                        )
+        if test_cmd and "test" not in scripts:
+            res = _run_shell_cmd(test_cmd, cwd=root)
+            if res and res.returncode != 0:
+                output = (res.stdout + "\n" + res.stderr).strip()
+                violations.append(
+                    CheckViolation(
+                        file_path=root,
+                        rule_id="NODE-CUSTOM-TEST",
+                        message=f"Test command '{test_cmd}' failed:\n{output[:500]}",
+                    )
+                )
 
     # 3. Stack Python
     elif stack == "python":
@@ -93,6 +138,39 @@ def run(scope_path: Path, strict: bool = False) -> CheckResult:
                         file_path=root,
                         rule_id="PYTHON-RUFF",
                         message=f"Ruff linter reported issues:\n{ruff_res.stdout[:500]}",
+                    )
+                )
+        if shutil.which("pytest") and ((root / "tests").exists() or (root / "test").exists()):
+            pytest_res = _run(["pytest", "-q"], cwd=root)
+            if pytest_res and pytest_res.returncode != 0:
+                output = (pytest_res.stdout + "\n" + pytest_res.stderr).strip()
+                violations.append(
+                    CheckViolation(
+                        file_path=root,
+                        rule_id="PYTHON-PYTEST",
+                        message=f"Pytest failed:\n{output[:500]}",
+                    )
+                )
+
+    # 4. Stack Go
+    elif stack == "go" and (root / "go.mod").exists():
+        if shutil.which("go"):
+            vet_res = _run(["go", "vet", "./..."], cwd=root)
+            if vet_res and vet_res.returncode != 0:
+                violations.append(
+                    CheckViolation(
+                        file_path=root,
+                        rule_id="GO-VET",
+                        message=f"'go vet ./...' failed:\n{(vet_res.stdout + vet_res.stderr)[:500]}",
+                    )
+                )
+            test_res = _run(["go", "test", "./..."], cwd=root)
+            if test_res and test_res.returncode != 0:
+                violations.append(
+                    CheckViolation(
+                        file_path=root,
+                        rule_id="GO-TEST",
+                        message=f"'go test ./...' failed:\n{(test_res.stdout + test_res.stderr)[:500]}",
                     )
                 )
 

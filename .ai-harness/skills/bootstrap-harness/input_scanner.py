@@ -64,6 +64,8 @@ class InputScanner:
         suggested_description = self._extract_description(combined_text)
         archetype = self._detect_archetype(combined_text, workspace_stack)
         detected_modules = self._extract_modules(combined_text, workspace_stack)
+        if not detected_modules:
+            detected_modules = self._scan_existing_codebase_modules(workspace_stack)
 
         summary_parts = []
         if found_names:
@@ -224,4 +226,27 @@ class InputScanner:
                     )
                 )
 
+        return modules
+
+    def _scan_existing_codebase_modules(self, stack: StackType | None) -> list[ScopeDefinition]:
+        """Inspecciona src/ o lib/ si ya existe código en el workspace para deducir módulos reales."""
+        prefix = "lib" if stack in (StackType.FLUTTER, StackType.DART) else "src"
+        base_dir = self.workspace_root / prefix
+        if not base_dir.is_dir():
+            return []
+
+        modules: list[ScopeDefinition] = []
+        for child in sorted(base_dir.iterdir()):
+            if not child.is_dir() or child.name.startswith((".", "_")) or child.name == "__pycache__":
+                continue
+            slug = child.name.lower().replace("_", "-")
+            modules.append(
+                ScopeDefinition(
+                    name=slug,
+                    title=f"Módulo {child.name}",
+                    description=f"Código existente detectado en {prefix}/{child.name}/",
+                    path_roots=[f"{prefix}/{child.name}/"],
+                    forbidden_paths=[],
+                )
+            )
         return modules

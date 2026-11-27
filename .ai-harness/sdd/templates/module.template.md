@@ -84,6 +84,12 @@ sequenceDiagram
 - **Paso 2:** Validación de invariante.
 - **Paso 3:** Emisión de evento o retorno.
 
+### Especificación Funcional de UI (Obligatorio si el módulo tiene interfaz de usuario)
+> Documentar aquí todos los elementos interactivos visibles, no solo tipos técnicos:
+- **Menús, botoneras y barras de herramientas:** cada botón, desplegable, atajo y su acción asociada.
+- **Modales, diálogos y formularios:** disparador, validaciones, estados (`loading`/`error`/`empty`) y confirmación.
+- **Interacciones directas (lienzo/canvas/gestos táctiles):** clics, arrastre, zoom, selección y feedback visual.
+
 ---
 
 ## 5. Mapa de Implementación

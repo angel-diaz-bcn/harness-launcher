@@ -28,6 +28,13 @@ documento que evita reabrir el debate.
 
 ## Mecánica interna
 
+### Artefactos generados automáticamente (no editar a mano)
+
+Al igual que `.ai-harness/input/manifest.yaml` es generado como contrato de arranque durante el bootstrap, dentro de `memory/` existen dos artefactos creados y mantenidos exclusivamente por las skills:
+
+1. **`memory/sync-state.json` (generado por `sync-sdd --baseline`):** guarda los hashes SHA-256 (`mod_hash` y `target_hash`) de cada módulo vivo y su código. Permite detectar deriva en `--check` sin depender de la memoria del agente. **Nunca se edita a mano** ni debe ejecutarse `--baseline` sin haber actualizado antes la spec y las anclas `@sdd`.
+2. **`memory/ephemeral_feedback/last_failure*.md` (generado por `preflight`):** captura automáticamente la última traza de error (rotando hasta 5 archivos `last_failure_0..4.md`) para que el agente diagnostique sin volver a ejecutar todo a ciegas. Es efímero, **no** se versiona en Git y nunca sustituye a `failure_modes.md`.
+
 ### Ciclo de auto-corrección
 
 ```

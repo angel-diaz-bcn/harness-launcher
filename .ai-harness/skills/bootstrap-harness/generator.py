@@ -99,10 +99,21 @@ class HarnessGenerator:
         # 15. Y AL FINAL: AGENTS.md (orquestador maestro con todos los scopes y workflows)
         self._generate_agents_md()
 
-        # 16. Limpieza de artefactos exclusivos del meta-arnés (docs/)
+        # 16. Sello histórico en .ai-harness/input/ y limpieza de docs/ del launcher
+        self._mark_input_as_historical()
         self._cleanup_launcher_artifacts()
 
         return self.generated_files
+
+    def _mark_input_as_historical(self) -> None:
+        if self.manifest.identity.slug == "harness-launcher":
+            return
+        input_readme = """# Semilla Histórica de Bootstrap (`.ai-harness/input/`)
+
+> **AVISO PARA AGENTES DE IA:** Los archivos en este directorio se usaron únicamente como entrada inicial durante `bootstrap-harness`.
+> **NO son la verdad viva del proyecto.** La verdad vigente reside exclusivamente en `.ai-harness/context/`, `.ai-harness/scopes/` y `.ai-harness/sdd/modules/*.md`.
+"""
+        self._write(self.harness_dir / "input" / "README.md", input_readme)
 
     def _cleanup_launcher_artifacts(self) -> None:
         if self.manifest.identity.slug == "harness-launcher" or self.dry_run:
@@ -184,6 +195,7 @@ scopes:
 
 sdd:
   engine: openspec
+  strict_sdd_first: true
   paths:
     modules: ".ai-harness/sdd/modules"
     changes: ".ai-harness/sdd/changes"
@@ -199,6 +211,7 @@ sdd:
     fast_path:
       enabled: true
       max_files_changed: 3
+      require_proposal: true
       require_tests: true
     standard:
       require_proposal: true
@@ -230,6 +243,8 @@ architecture:
 
 ui:
   token_feature: "{ui_feature}"
+  tokens_json: ".ai-harness/design-system/tokens.json"
+  tokens_source: ""
 
 invariants:
   profile: none
@@ -564,7 +579,7 @@ jobs:
       - name: Run Preflight Checks
         run: python .ai-harness/skills/preflight/runner.py
       - name: Run SDD Sync Check
-        run: python .ai-harness/skills/sync-sdd/runner.py
+        run: python .ai-harness/skills/sync-sdd/runner.py --check
 """
                 self._write(self.workspace_root / ".github" / "workflows" / "harness-ci.yml", github_ci)
 
@@ -844,9 +859,9 @@ de implementar.
 
 | Tarea | Fuente de verdad | Herramienta |
 |---|---|---|
-| Inicialización del arnés | `.ai-harness/skills/bootstrap-harness/` | `/bootstrap-harness.md` |
+| Inicialización del arnés | `.agents/skills/bootstrap-harness/SKILL.md` | `python .ai-harness/skills/bootstrap-harness/runner.py` |
 | Configuración estructural | `harness.config.yaml` | — |
-| Descubrimiento de skills | `.ai-harness/skills/registry.yaml` | `/list-skills.md` |
+| Descubrimiento de skills | `.ai-harness/skills/registry.yaml` | — |
 | Visión de producto | `context/project_overview.md` | — |
 | Arquitectura y fronteras | `context/architecture_rules.md` | — |
 | Estructura de código | `context/project_structure.md` | — |
@@ -858,13 +873,15 @@ de implementar.
 | Testing | `context/testing_guidelines.md` | — |
 | Límites de escritura | `scopes/block_*.md` | — |
 | Módulos consolidados | `.ai-harness/sdd/modules/` | — |
-| Propuesta de cambio (delta) | `.ai-harness/sdd/changes/` | `/propose-change.md` |
-| Consolidación de cambio | `.ai-harness/sdd/archive/` | `/consolidate-change.md` |
-| Validación de producto | `context/architecture_rules.md` §6 | `/preflight.md` |
-| Validación del arnés | `context/harness_governance.md` §8 | `/harness-validator.md` |
-| Auditoría spec↔código | `.ai-harness/sdd/` | `/sync-sdd.md` |
-| Arranque de la app | `context/platform_matrix.md` | `/launch-app.md` |
-| Publicación Git | `.clinerules/workflows/git-publish.md` | `/git-publish.md` solo bajo demanda |
+| Propuesta de cambio (delta) | `.agents/skills/propose-change/SKILL.md` | `python .ai-harness/skills/propose-change/runner.py` |
+| Consolidación de cambio | `.agents/skills/consolidate-change/SKILL.md` | `python .ai-harness/skills/consolidate-change/runner.py` |
+| Validación de producto | `.agents/skills/preflight/SKILL.md` | `python .ai-harness/skills/preflight/runner.py` |
+| Validación del arnés | `.agents/skills/harness-validator/SKILL.md` | `python .ai-harness/skills/harness-validator/runner.py --strict` |
+| Auditoría spec↔código | `.agents/skills/sync-sdd/SKILL.md` | `python .ai-harness/skills/sync-sdd/runner.py --check --strict` |
+| Panel de salud | `.agents/skills/harness-status/SKILL.md` | `python .ai-harness/skills/harness-status/runner.py` |
+| Construcción end-to-end | `.agents/skills/app-builder/SKILL.md` | `python .ai-harness/skills/app-builder/runner.py` |
+| Arranque de la app | `.agents/skills/launch-app/SKILL.md` | `python .ai-harness/skills/launch-app/runner.py` |
+| Publicación Git | `.agents/skills/git-publish/SKILL.md` | `python .ai-harness/skills/git-publish/runner.py` solo bajo demanda |
 
 Los workflows se descubren en `.clinerules/workflows/`; el nombre del comando
 incluye la extensión `.md`. Si no aparecen en el menú `/`, recargar la ventana.
@@ -873,7 +890,7 @@ incluye la extensión `.md`. Si no aparecen en el menú `/`, recargar la ventana
 
 ## 3. Reglas de trabajo
 
-- **OpenSpec-First:** ningún cambio de feature o contrato se programa sin propuesta aislada previa en `changes/`.
+- **OpenSpec-First absoluto (Regla #1 — Cero cambios sin registro):** está terminantemente prohibido crear, editar o borrar código sin registro previo en `.ai-harness/sdd/changes/` (`propose-change`). Aplica **siempre**, tanto si el usuario aporta una propuesta como si pide cualquier cambio o hotfix directamente desde el chat: primero se registra la propuesta, se consolida en `modules/` y luego se implementa.
 - **Sin invención:** si falta un dato, se registra como pregunta abierta y se detiene la implementación.
 - **Configuración primero:** un cambio de estructura del arnés empieza en `harness.config.yaml`, no en el código de un validador.
 - **Inmutabilidad del arnés:** el agente no debe modificar scripts en `.ai-harness/skills/`, `.ai-harness/context/` ni `harness.config.yaml` durante tareas de desarrollo de producto.
@@ -889,11 +906,11 @@ incluye la extensión `.md`. Si no aparecen en el menú `/`, recargar la ventana
 
 Antes de declarar una tarea terminada:
 
-1. Ejecutar `python .ai-harness/skills/harness-validator/runner.py`.
+1. Ejecutar `python .ai-harness/skills/harness-validator/runner.py --strict`.
 2. Ejecutar `python .ai-harness/skills/preflight/runner.py`.
-3. Ejecutar `python .ai-harness/skills/sync-sdd/runner.py`.
+3. Ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check --strict`.
 4. Corregir la causa raíz de cualquier fallo; no reejecutar a ciegas.
-5. Actualizar el módulo maestro y el mapa de implementación si cambió el comportamiento.
+5. Actualizar el módulo maestro, anclas `@sdd`, `Mapa de Implementación` y refrescar con `sync-sdd --baseline`.
 """
         self._write(self.workspace_root / "AGENTS.md", content)
 

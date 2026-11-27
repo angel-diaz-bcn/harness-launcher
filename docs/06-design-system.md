@@ -64,14 +64,12 @@ El foco no es decoración: es cómo se usa el producto sin ratón. Por eso:
 
 | Regla | Qué detecta |
 |---|---|
-| `UI-HARDCODED-COLOR` | Colores literales fuera de la capa de tema |
-| `UI-FOCUS-MISSING` | La feature de navegación no implementa foco |
+| `HARDCODED-COLOR` | Colores literales (`Color(0x...)`, `#hex` en CSS/JS/TS/HTML, `rgb()`, `bg-[#...]`) fuera de la capa de tema |
+| `INVALID-TOKENS-JSON` | JSON malformado en `design-system/tokens.json` |
+| `INCOMPLETE-TOKENS-JSON` | Falta de grupos obligatorios (`colors`, `spacing`, `typography`) cuando `has_ui: true` |
+| `TOKEN-PARITY-DRIFT` | Claves presentes en `ui.tokens_source` (ej. `src/config/theme/tokens.ts`) ausentes en `ui.tokens_json` |
 
-La feature que concentra la navegación se declara en `ui.token_feature` de
-`harness.config.yaml`; si está vacía, el segundo check se desactiva.
-
-Complementariamente, el proyecto debe mantener un **test de paridad** que compare
-`tokens.json` con el tema y un **test de contraste** que verifique AA.
+Las rutas de paridad se declaran en `harness.config.yaml` mediante `ui.tokens_json` y `ui.tokens_source` (y `ui.token_feature` si aplica navegación por foco). Si durante el bootstrap no se especificaron vistas ni paleta, `05-pages.md` y `tokens.json` quedan marcados explícitamente como `PROVISIONAL` hasta confirmarlos con el usuario.
 
 ## Qué rompe si falta
 

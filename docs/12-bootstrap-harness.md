@@ -48,13 +48,23 @@ las puertas de validación en verde.
 
 ### 1. Ingesta de contexto previo (Document-Aware)
 
-Antes de iniciar las preguntas, el motor `InputScanner` revisa `.ai-harness/input/`.
-Si encuentra archivos `.md`, `.txt`, `.json` o `.yaml`, extrae heurísticamente:
+Antes de iniciar las preguntas, el motor `InputScanner` revisa `.ai-harness/input/` y también inspecciona el codebase real (`src/`, `lib/`, `pubspec.yaml`, `package.json`, `pyproject.toml`, `go.mod`).
+Si encuentra archivos `.md`, `.txt`, `.json`, `.yaml` o código fuente existente, extrae:
 
 - Nombre comercial y descripción del producto.
-- Stack tecnológico sugerido (Flutter, Python, Node, Go, Rust, etc.).
-- Módulos funcionales y candidatos a scopes.
+- Stack tecnológico real (`Flutter`, `Python`, `Node/TS`, `Go`, `Rust`).
+- Módulos reales existentes en `src/`/`lib/` o declarados en la documentación (evitando inventar rutas).
 - Requisitos de privacidad y persistencia.
+
+Al finalizar el bootstrap, `HarnessGenerator` deja un sello histórico en `.ai-harness/input/README.md` indicando que `input/` no es verdad viva y que la autoridad vigente reside en `.ai-harness/sdd/modules/*.md`.
+
+#### ¿Por qué se crea `.ai-harness/input/manifest.yaml`?
+
+En el modo asistido por IA, el agente lee los documentos libres del usuario (PRDs, briefs, notas) y **no** edita los más de 20 archivos del arnés uno a uno a mano. En su lugar, compila primero un contrato intermedio en `.ai-harness/input/manifest.yaml` y ejecuta `runner.py --manifest .ai-harness/input/manifest.yaml`. Esto garantiza tres cosas:
+
+1. **Validación estricta de esquema (`BootstrapManifest` en `models.py`):** Pydantic verifica antes de escribir en disco que no falta ningún dato obligatorio (`identity`, `stack`, `scopes`, `failure_modes`, `adr_0001`).
+2. **Generación atómica y coherente:** `HarnessGenerator` propaga los mismos nombres, slugs, rutas y reglas simultáneamente a `harness.config.yaml`, `context/`, `scopes/`, `design-system/`, `sdd/`, `.agents/`, `.clinerules/` y `AGENTS.md`, evitando inconsistencias.
+3. **Reproducibilidad y auditoría inicial:** `manifest.yaml` queda en `.ai-harness/input/` como registro de cómo se parametrizó el arranque. **Importante:** tras el bootstrap, tanto los PRDs iniciales como `manifest.yaml` son únicamente **semilla histórica** (advertido en `input/README.md`); cualquier evolución posterior se hace en `.ai-harness/sdd/changes/` y `modules/`.
 
 ### 2. Entrevista accesible guiada por docs/
 
@@ -122,8 +132,9 @@ stack y proveedor elegido:
 | `.ai-harness/scopes/block_*.md` | Un archivo de scope por módulo con `path_roots` y `forbidden_paths` explícitos. |
 | `.ai-harness/memory/failure_modes.md` | 5 modos de fallo iniciales (`FM-01` a `FM-05`) adaptados al stack. |
 | `.ai-harness/memory/decisions/` | `ADR-0001` documentando la elección del stack y arquitectura. |
-| `.ai-harness/design-system/tokens.json` | Tokens de color, tipografía y espaciado (o perfil de API si es backend). |
-| `.ai-harness/sdd/modules/*.md` | Módulos vivos consolidados (`core.md`, dominio y UI) con contratos y mapa de implementación. |
+| `.ai-harness/design-system/tokens.json` | Tokens de color, tipografía y espaciado (marcados `provisional: true` si no se especificaron en el brief/entrevista). |
+| `.ai-harness/sdd/modules/*.md` | Módulos vivos consolidados (`core.md`, dominio, motores `MOD-*-engine` y UI funcional) con severidades en `BR-*` y mapa de implementación. |
+| `.ai-harness/input/README.md` | Sello histórico post-bootstrap para que ningún agente confunda `input/` con la verdad viva. |
 | `.gitlab-ci.yml` / GitHub Actions | Canalización remota de calidad en GitLab o GitHub. |
 
 ### 6. Modos de ejecución del runner
@@ -138,6 +149,16 @@ python .ai-harness/skills/bootstrap-harness/runner.py --interactive --dry-run
 # 3. Modo desatendido mediante manifiesto YAML:
 python .ai-harness/skills/bootstrap-harness/runner.py --manifest mi-producto.yaml
 ```
+
+### 7. Siguiente paso tras el Bootstrap: Construcción End-to-End con `app-builder`
+
+Una vez generado y verificado el arnés, el desarrollo completo del producto se orquesta con la skill **`app-builder`**:
+
+1. **Fase 0 (SDD-First):** asegurar que todos los módulos (incluidos `MOD-*-engine`) y cambios están registrados en `.ai-harness/sdd/changes/` y consolidados en `modules/`.
+2. **Fase 1 (Contratos y Tokens):** verificar contratos `CT-*`, tokens no `PROVISIONAL` y `preflight`.
+3. **Fase 2 (Núcleo y TDD):** implementar lógica pura con anclas `@sdd` y superar el 100% de tests (**Gate 1**).
+4. **Fase 3 (UI / Adaptadores):** implementar vistas/componentes con tokens y Especificación Funcional de UI.
+5. **Fase 4 (Cierre):** ejecutar `python .ai-harness/skills/app-builder/runner.py` (o `harness-status`) y fijar `sync-sdd --baseline`.
 
 ## Qué valida el arnés
 

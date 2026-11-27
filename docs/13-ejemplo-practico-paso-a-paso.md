@@ -77,15 +77,15 @@ Ejecuta la skill:
 python .ai-harness/skills/propose-change/runner.py add-google-oauth --module MOD-auth --title "Inicio de Sesión con Google OAuth"
 ```
 
-Esto crea una carpeta aislada en `.ai-harness/sdd/changes/2026-11-add-google-oauth/` con dos archivos:
-1. `proposal.md`: El delta conceptual.
+Esto crea una carpeta aislada en `.ai-harness/sdd/changes/2026-11-27-add-google-oauth/` con dos archivos:
+1. `proposal.md`: El delta conceptual (incluyendo impacto en anclas `@sdd`).
 2. `tasks.md`: El checklist de implementación.
 
 ### Contenido real de `proposal.md` generado por la IA:
 ```markdown
 # Propuesta de Cambio: Inicio de Sesión con Google OAuth
 
-change_id: "2026-11-add-google-oauth"
+change_id: "2026-11-27-add-google-oauth"
 module: "MOD-auth"
 status: PROPOSED
 tier: standard
@@ -115,17 +115,17 @@ Permitir a los usuarios registrarse e iniciar sesión con un solo clic mediante 
 
 - [ ] Fase 1: Validar propuesta conceptual con el desarrollador humano.
 - [ ] Fase 2: Consolidar cambio en modules/auth.md (/consolidate-change).
-- [ ] Fase 3: Implementar contrato CT-03 en src/auth/domain/google_auth_service.ts.
-- [ ] Fase 4: Implementar adaptador de infraestructura en src/auth/infrastructure/google_auth_adapter.ts.
+- [ ] Fase 3: Implementar contrato CT-03 (`// @sdd CT-03`) en src/auth/domain/google_auth_service.ts.
+- [ ] Fase 4: Implementar adaptador y regla BR-03 (`// @sdd BR-03`) en src/auth/infrastructure/google_auth_adapter.ts.
 - [ ] Fase 5: Escribir tests unitarios para BR-03 (vinculación de cuenta existente).
-- [ ] Fase 6: Validar puertas de enlace: preflight y sync-sdd.
+- [ ] Fase 6: Validar puertas de enlace: preflight, sync-sdd --check --strict y sync-sdd --baseline.
 ```
 
 ---
 
 ## Paso 2: La Revisión Humana (En 2 Minutos)
 
-El desarrollador humano abre `.ai-harness/sdd/changes/2026-11-add-google-oauth/proposal.md`.
+El desarrollador humano abre `.ai-harness/sdd/changes/2026-11-27-add-google-oauth/proposal.md`.
 
 * **¿Por qué tarda 2 minutos?**  
   Porque no tiene que leer 400 líneas de código con sintaxis, imports y lógica confusa. Solo lee el **diff conceptual**: qué se añade (`+`), qué se modifica (`~`) y qué reglas de negocio aplican.
@@ -140,12 +140,12 @@ El desarrollador humano abre `.ai-harness/sdd/changes/2026-11-add-google-oauth/p
 
 Una vez aprobada, se ejecuta la skill:
 ```bash
-python .ai-harness/skills/consolidate-change/runner.py 2026-11-add-google-oauth
+python .ai-harness/skills/consolidate-change/runner.py 2026-11-27-add-google-oauth
 ```
 
 ### Qué ocurre tras bambalinas:
 1. El delta se fusiona en el archivo maestro canónico `.ai-harness/sdd/modules/auth.md`. Ahora la "foto viva" de Auth incluye oficialmente a Google OAuth.
-2. La carpeta de la propuesta se traslada automáticamente a `.ai-harness/sdd/archive/2026-11-add-google-oauth/`.
+2. La carpeta de la propuesta se traslada automáticamente a `.ai-harness/sdd/archive/2026-11-27-add-google-oauth/`.
 3. Se realiza un commit documental en Git:  
    `git commit -m "docs(specs): consolidar propuesta google-oauth"`
 

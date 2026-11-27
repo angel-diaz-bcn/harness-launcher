@@ -39,6 +39,8 @@ Cada skill cuenta con su especificación canónica en `SKILL.md` y su runner eje
 | `sync-sdd` | Comprueba paridad entre módulos OpenSpec, tareas activas y código real | `python .ai-harness/skills/sync-sdd/runner.py` |
 | `propose-change` | Crea una propuesta de cambio aislada (delta OpenSpec) en changes/ | `python .ai-harness/skills/propose-change/runner.py` |
 | `consolidate-change` | Aplica una propuesta aprobada sobre el módulo maestro y la archiva | `python .ai-harness/skills/consolidate-change/runner.py` |
+| `harness-status` | Panel de salud del arnés, cobertura `@sdd` y deriva | `python .ai-harness/skills/harness-status/runner.py` |
+| `app-builder` | Orquestador end-to-end SDD-First + Spec Anchor | `python .ai-harness/skills/app-builder/runner.py` |
 | `launch-app` | Arranca la aplicación en el entorno configurado | `python .ai-harness/skills/launch-app/runner.py` |
 | `git-publish` | Publicación gobernada en Git bajo demanda explícita | `python .ai-harness/skills/git-publish/runner.py` |
 """
@@ -71,13 +73,13 @@ python .ai-harness/skills/harness-validator/runner.py --json
 1. **Contexto Normativo (`check_context.py`):** Verifica que los 12 documentos canónicos existan y contengan contenido sustantivo sin marcadores pendientes o sin resolver.
 2. **Scopes Modulares (`check_context.py`):** Asegura que cada `block_*.md` tenga rutas autorizadas y ninguna prohibida.
 3. **Memoria Preventiva (`check_memory.py`):** Comprueba el número mínimo de modos de fallo y la presencia de ADRs requeridos.
-4. **Especificaciones SDD (`check_sdd.py`):** Audita frontmatter obligatorio, presencia de `user_story.md`, trazabilidad `FR-*`/`ST-*` y mapa de implementación.
+4. **Especificaciones SDD (`check_sdd.py`):** Audita las 4 carpetas OpenSpec, cabecera YAML (`module_id: MOD-*`, `target_path`, `version`, `last_updated`), las 5 secciones canónicas, prohibición de rangos `BR-001..010` y propuestas en `changes/`.
 5. **Registro de Skills (`check_skills.py`):** Valida que toda skill listada en `registry.yaml` cuente con su runner y su archivo `SKILL.md`.
 
 ## Protocolo de resolución de fallos
 
-- Si falla `SDD-MISSING-FRONTMATTER`: Completar los campos requeridos en la cabecera YAML de la spec.
-- Si falla `SDD-MAP-MISSING-REQUIREMENT`: Incluir filas con `FR-NN` o `ST-NN` en la tabla del mapa de implementación §10.
+- Si falla `SDD-MODULE-MISSING-METADATA` o `SDD-MODULE-MISSING-MAP`: Completar la cabecera YAML o las 5 secciones canónicas en `modules/*.md`.
+- Si falla `SDD-GROUPED-RULE-RANGE`: Desglosar los rangos `BR-001..010` en reglas individuales con severidad (`CRITICAL`, `WARNING`, `INFO`).
 - Si un check falla, **investigar la causa raíz** antes de reejecutar. Prohibido omitir validaciones.
 """
 
@@ -117,29 +119,68 @@ python .ai-harness/skills/preflight/runner.py --strict
         # 4. sync-sdd/SKILL.md
         out["sync-sdd/SKILL.md"] = f"""---
 name: sync-sdd
-description: Comprueba la sincronización entre especificaciones SDD (.spec.md) y código fuente real en disco para {m.identity.name}.
+description: Sensor bidireccional OpenSpec + Spec Anchor (@sdd) para {m.identity.name}.
 ---
 
-# Sync SDD
+# Sync SDD (OpenSpec + Spec Anchor)
 
-Verifica que cada spec aprobada tiene su archivo de código destino (`target`) correspondiente y detecta divergencias mediante hashes criptográficos.
+Audita la paridad bidireccional entre `modules/*.md`, el código en `target_path`, el `Mapa de Implementación` (rutas y tests), las anclas `@sdd` y las propuestas en `changes/`.
 
 ## Comandos
 
 ```bash
-# Comprobación de estado general
-python .ai-harness/skills/sync-sdd/runner.py
-
-# Actualizar la línea base tras implementar cambios en una spec aprobada
-python .ai-harness/skills/sync-sdd/runner.py --baseline
+python .ai-harness/skills/sync-sdd/runner.py --check           # verifica deriva, rutas, tests y anclas
+python .ai-harness/skills/sync-sdd/runner.py --check --strict  # falla ante cualquier regla BR-*/CT-* sin @sdd o tarea abierta
+python .ai-harness/skills/sync-sdd/runner.py --baseline        # registra la línea base tras consolidar/implementar
+python .ai-harness/skills/sync-sdd/runner.py --tier fast       # auditoría informativa rápida para Fast-Path
 ```
 
-## Estados de alineación
+## Estados y Errores
 
-- **PRESENT:** La spec y su implementación están alineadas con la línea base.
-- **MISSING:** La spec está aprobada pero el archivo de destino en disco no existe.
-- **DIVERGED:** El archivo de código ha cambiado respecto a la última baseline registrada.
-- **N/A:** Specs en borrador (`DRAFT`) que aún no exigen código de producción.
+- **PRESENT:** Módulo, código, tests y anclas alineados con la línea base.
+- **DIVERGED:** La spec o el código han cambiado respecto a `sync-state.json`.
+- **MISSING:** El `target_path` declarado no existe en disco.
+- **SDD-ORPHAN-ANCHOR:** Comentario `@sdd` en código cuyo ID ya no existe en `modules/*.md`.
+- **SDD-UNANCHORED-SPEC:** Regla `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contrato `CT-*` sin ancla `@sdd` en código.
+"""
+
+        # 4b. harness-status/SKILL.md
+        out["harness-status/SKILL.md"] = f"""---
+name: harness-status
+description: Panel unificado de salud del arnés, cobertura @sdd y estado SDD para {m.identity.name}.
+---
+
+# Harness Status
+
+```bash
+python .ai-harness/skills/harness-status/runner.py
+python .ai-harness/skills/harness-status/runner.py --json
+```
+"""
+
+        # 4c. app-builder/SKILL.md
+        out["app-builder/SKILL.md"] = f"""---
+name: app-builder
+description: Construye {m.identity.name} end-to-end siguiendo SDD-First, OpenSpec + Spec Anchor (@sdd), TDD y puertas deterministas ({m.stack.language}).
+---
+
+# App Builder
+
+Orquestador de construcción end-to-end sobre el chasis de **{m.identity.name}**.
+
+## Reglas clave
+1. **SDD-First absoluto:** Nada sin registro previo en `changes/` (`propose-change` → `consolidate-change`).
+2. **Verdad viva:** `.ai-harness/sdd/modules/*.md` (no `.ai-harness/input/`).
+3. **Spec Anchor (`@sdd`):** Anclar todas las reglas `BR-*` y contratos `CT-*` en código y actualizar el `Mapa de Implementación`.
+4. **Early Stop:** Si falta un dato o un token es `PROVISIONAL`, detenerse y consultar al usuario.
+
+## Comandos
+
+```bash
+python .ai-harness/skills/app-builder/runner.py
+python .ai-harness/skills/app-builder/runner.py --phase 1
+python .ai-harness/skills/app-builder/runner.py --status
+```
 """
 
         # 5. propose-change/SKILL.md
@@ -240,7 +281,7 @@ python .ai-harness/skills/git-publish/runner.py push -m "<tipo>: <descripcion de
 ## 2. Modus Operandi
 1. **Carga JIT:** Antes de inspeccionar código o proponer cambios, cargar en orden los documentos de `AGENTS.md` §1.
 2. **Límites de Escritura:** Localizar el scope correspondiente en `.ai-harness/scopes/` y escribir exclusivamente en sus rutas autorizadas.
-3. **OpenSpec-First:** Prohibido escribir código de nuevas features sin propuesta en `changes/` consolidada en el módulo maestro. Para hotfixes, aplicar Fast-Path (<3 archivos).
+3. **OpenSpec-First absoluto (Regla #1):** Prohibido crear, editar o borrar código sin una propuesta registrada previamente en `.ai-harness/sdd/changes/` (`propose-change`) y consolidada en el módulo maestro. Aplica **siempre** — también cuando el usuario pide un cambio o hotfix directamente desde el chat (incluso `Fast-Path` <3 archivos debe registrarse con `--tier fast_path`).
 4. **Cero Invención:** Si falta un dato o requerimiento, registrarlo como pregunta abierta y detenerse.
 
 ## 3. Despacho de Workflows
@@ -251,6 +292,8 @@ Los comandos disponibles se invocan con barra inclinada (`/`) a través de `.cli
 - `/harness-validator.md`: Verificación de integridad normativa.
 - `/preflight.md`: Puerta de calidad de código y arquitectura.
 - `/sync-sdd.md`: Auditoría de módulos vivos y tareas en curso.
+- `/harness-status.md`: Panel unificado de salud del arnés.
+- `/app-builder.md`: Construcción end-to-end SDD-First con TDD y gates.
 - `/launch-app.md`: Arranque de la aplicación.
 - `/git-publish.md`: Publicación segura en Git (solo bajo demanda).
 
@@ -293,14 +336,36 @@ python .ai-harness/skills/preflight/runner.py
         out["workflows/sync-sdd.md"] = f"""# Workflow — Sincronización SDD ({m.identity.name})
 
 ## Objetivo
-Comprobar paridad entre specs aprobadas y el código en disco.
+Comprobar paridad bidireccional OpenSpec + Spec Anchor (`@sdd`) entre specs, tests y código.
 
 ## Protocolo
-1. Ejecutar:
+1. Verificar deriva, rutas, tests y anclas `@sdd`:
 ```bash
-python .ai-harness/skills/sync-sdd/runner.py
+python .ai-harness/skills/sync-sdd/runner.py --check --strict
 ```
-2. Tras completar una implementación aprobada, fijar la línea base:
+2. Tras completar una implementación aprobada o un `Fast-Path`, fijar la línea base:
+```bash
+python .ai-harness/skills/sync-sdd/runner.py --baseline
+```
+"""
+
+        out["workflows/harness-status.md"] = f"""# Workflow — Panel de Salud del Arnés ({m.identity.name})
+
+## Protocolo
+```bash
+python .ai-harness/skills/harness-status/runner.py
+```
+"""
+
+        out["workflows/app-builder.md"] = f"""# Workflow — Construcción End-to-End ({m.identity.name})
+
+## Protocolo
+1. Asegurar registro SDD-First en `changes/` y consolidación en `modules/`.
+2. Ejecutar verificación de fases y gates:
+```bash
+python .ai-harness/skills/app-builder/runner.py
+```
+3. Fijar línea base tras finalizar:
 ```bash
 python .ai-harness/skills/sync-sdd/runner.py --baseline
 ```
@@ -400,6 +465,18 @@ skills:
     command: python .ai-harness/skills/consolidate-change/runner.py
     doc: .agents/skills/consolidate-change/SKILL.md
     description: Aplica una propuesta aprobada sobre el módulo maestro y la archiva en archive/.
+
+  - name: harness-status
+    status: active
+    command: python .ai-harness/skills/harness-status/runner.py
+    doc: .agents/skills/harness-status/SKILL.md
+    description: Panel unificado de salud del arnés, cobertura @sdd y estado SDD.
+
+  - name: app-builder
+    status: active
+    command: python .ai-harness/skills/app-builder/runner.py
+    doc: .agents/skills/app-builder/SKILL.md
+    description: Orquestador end-to-end SDD-First + Spec Anchor para construir la aplicación con TDD y gates.
 
   - name: launch-app
     status: active

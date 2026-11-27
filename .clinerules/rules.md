@@ -11,7 +11,7 @@ ni de los scopes activos.
 
 1. **Carga JIT obligatoria:** Antes de leer código o proponer cambios, ejecutar en orden estricto la secuencia de lectura de `AGENTS.md` §1.
 2. **Fronteras de Escritura:** Identificar el scope correspondiente en `.ai-harness/scopes/block_*.md` y escribir **exclusivamente** dentro de sus rutas autorizadas.
-3. **OpenSpec-First estricto:** Prohibido implementar código de nuevas features sin una propuesta en `changes/` consolidada en el módulo maestro. Para hotfixes triviales (<3 archivos), aplicar protocolo Fast-Path.
+3. **OpenSpec-First absoluto (Regla #1):** Prohibido crear, editar o borrar código sin una propuesta registrada previamente en `.ai-harness/sdd/changes/` (`propose-change`) y consolidada en el módulo maestro. Aplica **siempre** — también cuando el usuario pide un cambio o hotfix directamente desde el chat (incluso `Fast-Path` <3 archivos debe registrarse con `--tier fast_path`).
 4. **Inmutabilidad del arnés:** Prohibido modificar validadores, contextos ni configuración durante tareas de desarrollo de producto.
 5. **Cero asunciones:** Si falta un dato o requerimiento, registrarlo como pregunta abierta y detener la implementación hasta aclararlo.
 6. **Cambios estructurales:** Si la tarea modifica la estructura del arnés (scopes o reglas), empezar siempre por `harness.config.yaml`.
@@ -29,6 +29,8 @@ menú `/` es el nombre del archivo, incluida la extensión `.md`:
 - `/harness-validator.md`: Validación de integridad normativa del arnés.
 - `/sync-sdd.md`: Auditoría de módulos vivos y tareas en curso.
 - `/preflight.md`: Puerta de calidad de arquitectura y código.
+- `/harness-status.md`: Panel unificado de salud del arnés.
+- `/app-builder.md`: Construcción end-to-end SDD-First con TDD y gates.
 - `/launch-app.md`: Arranque de la aplicación localmente.
 - `/git-publish.md`: Publicación segura en Git (solo bajo demanda explícita).
 

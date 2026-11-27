@@ -32,13 +32,14 @@ Este documento define cómo detectarlas antes de que el arnés deje de servir.
 
 Un cambio está terminado cuando:
 
-- [ ] `harness-validator` devuelve 0.
-- [ ] `preflight` devuelve 0 o un warning justificado.
-- [ ] `sync-sdd` no reporta `DIVERGED`.
+- [ ] `harness-validator --strict` devuelve 0.
+- [ ] `preflight` devuelve 0.
+- [ ] `sync-sdd --check --strict` devuelve 0 (sin deriva, sin rutas/tests rotos, sin archivos fuera de módulo, sin anclas `@sdd` huérfanas ni reglas/contratos sin ancla).
+- [ ] `harness-status` reporta `SALUDABLE (100% VERDE)`.
 - [ ] Cada skill tocada mantiene manifiesto, runner, doc y registro.
 - [ ] Cada scope apunta a rutas existentes.
-- [ ] Cada módulo vivo en `modules/` tiene `target_path` y mapa de implementación.
-- [ ] Las propuestas en `changes/` tienen sus tareas completadas o han sido consolidadas en `modules/`.
+- [ ] Cada módulo vivo en `modules/` tiene `target_path`/`target_paths`, las 5 secciones canónicas y `Mapa de Implementación` con archivos y tests reales.
+- [ ] Las propuestas en `changes/` han sido consolidadas en `modules/` y archivadas en `archive/`.
 - [ ] No hay términos del proyecto anterior.
 - [ ] No hay dos fuentes de verdad para la misma regla.
 
@@ -97,12 +98,13 @@ justificación y su versión.
 ## Rutina mínima por cambio
 
 ```
-1. harness-validator
+1. harness-validator --strict
 2. preflight
-3. sync-sdd
-4. ¿Cambió el comportamiento? → actualizar spec y mapa
-5. ¿Error recurrente?        → añadir a failure_modes.md
-6. ¿Decisión estructural?    → añadir ADR
+3. sync-sdd --check --strict
+4. harness-status
+5. ¿Cambió el comportamiento? → actualizar spec, @sdd, mapa y ejecutar sync-sdd --baseline
+6. ¿Error recurrente?        → añadir a failure_modes.md
+7. ¿Decisión estructural?    → añadir ADR
 ```
 
 ## 7. Integración Continua Dual (GitHub Actions y GitLab CI)

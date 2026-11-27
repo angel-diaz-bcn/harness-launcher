@@ -21,7 +21,7 @@ skills_dir = Path(__file__).resolve().parent.parent
 if str(skills_dir) not in sys.path:
     sys.path.insert(0, str(skills_dir))
 
-from harness_config import require_dependencies
+from harness_config import load_config, require_dependencies
 
 require_dependencies()
 
@@ -69,8 +69,53 @@ def _get_current_branch(root: Path) -> str:
     return "main"
 
 
+def _check_sdd_first_traceability(root: Path) -> bool:
+    """Verifica que todo cambio en código de producto tenga registro previo en .ai-harness/sdd/."""
+    try:
+        cfg = load_config(root)
+        strict_sdd = bool(cfg.get("sdd", {}).get("strict_sdd_first", True))
+    except Exception:
+        strict_sdd = True
+
+    if not strict_sdd:
+        return True
+
+    res = _run_cmd(["git", "status", "--porcelain"], cwd=root, check=False)
+    if res.returncode != 0:
+        return True
+
+    product_prefixes = ("src/", "lib/", "app/", "tests/", "test/")
+    has_product_changes = False
+    has_sdd_record = False
+
+    for line in res.stdout.splitlines():
+        if len(line) < 4:
+            continue
+        path_part = line[3:].strip().strip('"')
+        if " -> " in path_part:
+            path_part = path_part.split(" -> ", 1)[1].strip().strip('"')
+        norm = path_part.replace("\\", "/")
+        if norm.startswith(".ai-harness/sdd/"):
+            has_sdd_record = True
+        elif norm.startswith(product_prefixes):
+            has_product_changes = True
+
+    if has_product_changes and not has_sdd_record:
+        print(
+            "\033[91m[SDD-FIRST-VIOLATION] Hay cambios en código de producto sin registro en .ai-harness/sdd/ "
+            "(changes/, modules/ o archive/).\033[0m\n"
+            "Regla #1: Prohibido hacer nada sin registro SDD-First. Ejecuta primero `propose-change` y `consolidate-change`.",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
 def _run_preflight_checks(root: Path) -> bool:
     print("\033[1m[Git Publish] Running Harness & Preflight Validation Gates...\033[0m")
+
+    if not _check_sdd_first_traceability(root):
+        return False
 
     # 1. Run Harness Validator
     val_script = harness_dir / "skills" / "harness-validator" / "runner.py"
@@ -88,6 +133,17 @@ def _run_preflight_checks(root: Path) -> bool:
             print(
                 "\033[91m[ERROR] Preflight Quality & Architecture Checks Failed!\033[0m\n"
                 + res_pf.stdout
+            )
+            return False
+
+    # 3. Run Sync-SDD (--check)
+    sync_script = harness_dir / "skills" / "sync-sdd" / "runner.py"
+    if sync_script.exists():
+        res_sync = _run_cmd([sys.executable, str(sync_script), "--check"], cwd=root, check=False)
+        if res_sync.returncode != 0:
+            print(
+                "\033[91m[ERROR] Sync-SDD Spec Anchor Check Failed!\033[0m\n"
+                + res_sync.stdout
             )
             return False
 

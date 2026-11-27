@@ -1,0 +1,17 @@
+name: harness-status
+version: 1.0.0
+description: >-
+  Panel unificado de salud del arnés: resume harness-validator, preflight, cobertura @sdd,
+  deriva de hashes, carpetas sin módulo y propuestas activas en changes/.
+cli_dependencies:
+  - python
+inputs:
+  json:
+    type: boolean
+    description: Emite el panel de salud estructurado en JSON.
+    required: false
+outputs:
+  exit_code:
+    type: integer
+    description: 0 si todas las puertas están limpias.
+command: python .ai-harness/skills/harness-status/runner.py

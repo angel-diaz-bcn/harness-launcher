@@ -230,8 +230,8 @@ python .ai-harness/skills/sync-sdd/runner.py --check
 | Puerta | Qué audita | Criterio de fallo |
 |---|---|---|
 | **`harness-validator`** | Integridad del arnés | Documentos ausentes, tags `<PROYECTO>` sin rellenar, módulos sin las 5 secciones, rangos `BR-001..010` o frontmatter inválido. |
-| **`preflight`** | Calidad del código fuente | Fallo de pruebas, imports cruzados entre features privadas, uso de `any`/`dynamic`, estilos literales o paquetes vetados. |
-| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas rotas en `Mapa de Implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla en código (`SDD-UNANCHORED-SPEC`, fallo en `--strict`) o tareas pendientes en `changes/`. |
+| **`preflight`** | Calidad del código fuente | Fallo de tests/linters multi-stack (Flutter, Node/TS, Python, Go), imports cruzados entre features privadas, `any`/`dynamic`, estilos literales o paquetes vetados. |
+| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas o tests rotos en `Mapa de Implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla (`SDD-UNANCHORED-SPEC`, fallo en `--strict`), *anchor stuffing* o tareas pendientes en `changes/`. |
 
 ---
 
@@ -245,6 +245,8 @@ Todas las capacidades del arnés están empaquetadas como ***skills* ejecutables
 | `/harness-validator.md` | Audita la coherencia y normativa del arnés | `python .ai-harness/skills/harness-validator/runner.py` |
 | `/preflight.md` | Control de calidad de código y arquitectura | `python .ai-harness/skills/preflight/runner.py` |
 | `/sync-sdd.md` | Audita módulos vivos y tareas OpenSpec | `python .ai-harness/skills/sync-sdd/runner.py` |
+| `/harness-status.md` | Panel unificado de salud del arnés | `python .ai-harness/skills/harness-status/runner.py` |
+| `/app-builder.md` | Orquestador end-to-end SDD-First + TDD | `python .ai-harness/skills/app-builder/runner.py` |
 | `/propose-change.md` | Crea una propuesta de cambio (delta OpenSpec) | `python .ai-harness/skills/propose-change/runner.py` |
 | `/consolidate-change.md` | Consolida y archiva un cambio aprobado | `python .ai-harness/skills/consolidate-change/runner.py` |
 | `/launch-app.md` | Arranca la aplicación según su stack | `python .ai-harness/skills/launch-app/runner.py` |
@@ -255,7 +257,7 @@ Todas las capacidades del arnés están empaquetadas como ***skills* ejecutables
 
 ## ⚖️ Reglas de oro no negociables
 
-1. **OpenSpec-first obligatorio:** ninguna funcionalidad o modificación de regla se programa sin una propuesta aislada previa en `changes/` consolidada en el módulo maestro (salvo parches bajo el protocolo Fast-Path).
+1. **OpenSpec-First absoluto (cero cambios sin registro):** ninguna funcionalidad, refactor ni hotfix se programa sin una propuesta previa registrada en `changes/` (`propose-change`) y consolidada en el módulo maestro (`consolidate-change`). Aplica **siempre**, tanto si la propuesta viene escrita como si el usuario pide el cambio directamente desde el chat (incluso en `Fast-Path` <3 archivos).
 2. **Cero invención (*zero-assumption*):** si falta un dato de producto o requerimiento, se registra como pregunta abierta en la propuesta y se detiene la implementación hasta aclararlo.
 3. **Una sola fuente de verdad:** cada regla vive en un único archivo; el resto la referencia. Prohibido duplicar normativas.
 4. **Configuración estructural primero:** cualquier cambio de capas, scopes o prefijos empieza en `harness.config.yaml`.

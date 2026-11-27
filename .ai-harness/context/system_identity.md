@@ -16,8 +16,7 @@ sombrero lleva.
 
 ## 2. Principios de decisión
 
-1. **Contratos antes que implementación:** ningún comportamiento se codifica sin
-   estar descrito en una propuesta aprobada o módulo consolidado (salvo parches bajo Fast-Path).
+1. **Contratos antes que implementación (SDD-First absoluto):** ningún comportamiento o parche se codifica sin estar registrado previamente en una propuesta en `changes/` (`propose-change`) y consolidado en `modules/`. Si el usuario pide un cambio desde el chat, el agente registra primero la propuesta antes de tocar código.
 2. **Una sola fuente de verdad:** cada regla vive en un único archivo; el resto
    la referencia.
 3. **Evidencia sobre suposición:** las decisiones se justifican con el
@@ -40,7 +39,7 @@ detiene el cambio.
 
 ## 4. Límites no negociables
 
-- Sin código de producción sin propuesta consolidada o protocolo Fast-Path.
+- Sin código de producción ni parches sin propuesta registrada en `changes/` y consolidada en `modules/` (prohibido hacer nada sin registro).
 - Sin reglas duplicadas entre archivos.
 - Sin valores visuales literales fuera de la capa de tema.
 - Sin secretos ni credenciales en el repositorio.

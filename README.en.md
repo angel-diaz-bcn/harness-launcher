@@ -231,8 +231,8 @@ python .ai-harness/skills/sync-sdd/runner.py --check
 | Quality Gate | What it Audits | Failure Condition |
 |---|---|---|
 | **`harness-validator`** | Harness structural integrity | Missing context docs, unreplaced placeholders, missing 5 canonical module sections, grouped `BR-001..010` ranges, or invalid frontmatter. |
-| **`preflight`** | Source code & architecture quality | Test failures, cross-feature private imports, `any`/`dynamic` leakage, or hardcoded UI literals. |
-| **`sync-sdd`** | Bidirectional Spec Anchor (Spec ↔ Code) | Living module targets missing (`MISSING`), spec/code hash drift (`DIVERGED`), broken `Mapa de Implementación` paths, orphan `@sdd` anchors (`SDD-ORPHAN-ANCHOR`), unanchored `BR-*` rules (`CRITICAL`/`WARNING`/`INFO`) or `CT-*` contracts (`SDD-UNANCHORED-SPEC`, failing in `--strict`), or uncompleted tasks in `changes/`. |
+| **`preflight`** | Source code & architecture quality | Multi-stack test/linter failures (Flutter, Node/TS, Python, Go), cross-feature private imports, `any`/`dynamic` leakage, or hardcoded UI literals. |
+| **`sync-sdd`** | Bidirectional Spec Anchor (Spec ↔ Code) | Living module targets missing (`MISSING`), spec/code hash drift (`DIVERGED`), broken `Mapa de Implementación` paths or test files, orphan `@sdd` anchors (`SDD-ORPHAN-ANCHOR`), unanchored `BR-*` rules (`CRITICAL`/`WARNING`/`INFO`) or `CT-*` contracts (`SDD-UNANCHORED-SPEC`, failing in `--strict`), anchor stuffing, or uncompleted tasks in `changes/`. |
 
 ---
 
@@ -246,6 +246,8 @@ All harness capabilities are packaged as executable Python skills and invocable 
 | `/harness-validator.md` | Validates structural integrity and normative rules | `python .ai-harness/skills/harness-validator/runner.py` |
 | `/preflight.md` | Audits code quality, architecture, immutability, and tokens | `python .ai-harness/skills/preflight/runner.py` |
 | `/sync-sdd.md` | Audits parity between living specs, tasks, and disk code | `python .ai-harness/skills/sync-sdd/runner.py` |
+| `/harness-status.md` | Unified harness health dashboard | `python .ai-harness/skills/harness-status/runner.py` |
+| `/app-builder.md` | End-to-end SDD-First + TDD builder | `python .ai-harness/skills/app-builder/runner.py` |
 | `/propose-change.md` | Generates an isolated change proposal (OpenSpec delta) | `python .ai-harness/skills/propose-change/runner.py` |
 | `/consolidate-change.md` | Consolidates and archives an approved change proposal | `python .ai-harness/skills/consolidate-change/runner.py` |
 | `/launch-app.md` | Launches the application according to its configured stack | `python .ai-harness/skills/launch-app/runner.py` |
@@ -256,7 +258,7 @@ All harness capabilities are packaged as executable Python skills and invocable 
 
 ## ⚖️ Non-Negotiable Golden Rules
 
-1. **OpenSpec-First Mandatory:** Writing new features or altering data contracts is prohibited without an isolated proposal in `changes/` consolidated into its living module (Fast-Path permitted for bugfixes of <3 files).
+1. **Absolute OpenSpec-First (Zero Unrecorded Changes):** Writing or modifying production code (features, refactors, or hotfixes) is strictly prohibited without first registering a proposal in `changes/` (`propose-change`) and consolidating it into its living module (`consolidate-change`). This applies **always**—whether the user submits a proposal or requests a change directly in chat (including `Fast-Path` <3-file patches).
 2. **Zero-Assumption Principle:** If product criteria or requirements are missing, document them as open questions in the proposal and halt implementation.
 3. **Single Source of Truth:** Every rule lives in exactly one file; all others reference it. Duplicating norms is strictly forbidden.
 4. **Configuration First:** Modifying scopes, layers, or paths always begins in `harness.config.yaml`.

@@ -359,6 +359,11 @@ sequenceDiagram
     View-->>User: Renderiza estado (default/hover/focus/disabled)
 ```
 
+### Especificación Funcional de UI (Menús, Botoneras, Modales e Interacciones)
+- **Menús y botoneras:** Documentar cada botón, desplegable, icono con `aria-label` y acción disparada.
+- **Modales y paneles:** Documentar disparadores, estados (`loading`, `empty`, `error`) y atajos de teclado.
+- **Controles táctiles / lienzo:** Documentar gestos, selección directa y feedback visual.
+
 ---
 
 ## 5. Mapa de Implementación
