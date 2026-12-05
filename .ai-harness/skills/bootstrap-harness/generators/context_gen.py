@@ -199,6 +199,7 @@ Es el primer documento de la carga obligatoria: sin él, el agente no comprende 
 4. **Reversibilidad y modularidad:** Se prefieren cambios pequeños, atómicos y desacoplados.
 5. **Dependencias mínimas y gobernadas:** Toda dependencia nueva se somete a evaluación y se registra en la arquitectura.
 6. **Privacidad por defecto ({m.platform.privacy_policy}):** Cero recolección de datos de usuario no consentida ni telemetría invasiva.
+7. **Podar antes de añadir (*Subtract before you add*):** En refactorizaciones y mantenimiento, priorizar la eliminación de código muerto, duplicación y capas intermedias antes de crear archivos o abstracciones nuevas.
 
 ---
 

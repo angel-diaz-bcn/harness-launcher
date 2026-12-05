@@ -4,7 +4,8 @@
 change_id: "2026-12-05-brownfield-multistack-harness"
 title: "Seguridad brownfield en bootstrap/git-publish y soporte multi-stack en preflight"
 module: "MOD-harness"
-status: APPROVED
+status: CONSOLIDATED
+consolidated_at: "2026-12-05"
 created_at: "2026-12-05"
 author: "agent"
 tier: standard

@@ -27,6 +27,7 @@ con la salida. Separarlos evita dos problemas:
 | `sync-sdd.md` | `/sync-sdd.md` | Deriva spec ↔ implementación |
 | `launch-app.md` | `/launch-app.md` | Arranque de la app (stack Flutter) |
 | `git-publish.md` | `/git-publish.md` | Publicación bajo petición explícita |
+| `diff-review.md` | `/diff-review.md` | Revisión adversaria opcional sobre `git diff` + `proposal.md` |
 
 ## Mecánica interna
 

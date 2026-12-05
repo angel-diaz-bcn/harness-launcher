@@ -59,3 +59,9 @@ skills:
     command: python .ai-harness/skills/git-publish/runner.py
     doc: .agents/skills/git-publish/SKILL.md
     description: Publica en Git solo bajo petición explícita y tras validar.
+
+  - name: diff-review
+    status: active
+    command: python .ai-harness/skills/diff-review/runner.py
+    doc: .agents/skills/diff-review/SKILL.md
+    description: Empaqueta git diff y la propuesta activa para revisión adversaria opcional bajo demanda.

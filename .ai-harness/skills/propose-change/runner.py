@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import re
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -20,18 +22,58 @@ def main() -> None:
     parser.add_argument(
         "--tier",
         choices=["fast_path", "standard", "core"],
-        default="standard",
-        help="Nivel de rigurosidad",
+        default=None,
+        help="Nivel de rigurosidad (default: fast_path con --bugfix, standard en otro caso)",
+    )
+    parser.add_argument(
+        "--bugfix",
+        action="store_true",
+        help="Activa el Bugfix Gate: exige --repro con fallo demostrado antes de crear la propuesta",
+    )
+    parser.add_argument(
+        "--repro",
+        default="",
+        help="Comando de reproducción del fallo que debe devolver exit != 0 (obligatorio con --bugfix)",
     )
     args = parser.parse_args()
+
+    tier = args.tier or ("fast_path" if args.bugfix else "standard")
+    repro_evidence = ""
+    if args.bugfix:
+        if not args.repro.strip():
+            print(
+                "Error: --bugfix requiere --repro \"<comando>\" para verificar la reproducción en rojo.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        repro_res = subprocess.run(
+            args.repro,
+            shell=True,
+            cwd=workspace_root,
+            capture_output=True,
+            text=True,
+        )
+        if repro_res.returncode == 0:
+            print(
+                f"[BUGFIX-NOT-REPRODUCED] El comando '{args.repro}' devolvió exit 0; "
+                "reproduce el fallo en rojo antes de proponer el parche.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        tail = ((repro_res.stderr or "") + "\n" + (repro_res.stdout or "")).strip().splitlines()[-10:]
+        snippet = "\n".join(f"> {line}" for line in tail) if tail else "> (sin salida)"
+        repro_evidence = (
+            f"- [x] Reproducción en rojo verificada (`{args.repro}`, exit {repro_res.returncode})\n"
+            f"{snippet}\n"
+            "- [ ] Implementar corrección mínima manteniendo el test en verde\n\n"
+        )
 
     sdd_dir = harness_dir / "sdd"
     templates_dir = sdd_dir / "templates"
     changes_dir = sdd_dir / "changes"
 
-    import re
-    date_prefix = datetime.now().strftime("%Y-%m-%d")
     clean_slug = re.sub(r"[^a-zA-Z0-9_-]", "-", args.slug.strip().lower()).strip("-")
+    date_prefix = datetime.now().strftime("%Y-%m-%d")
     change_folder_name = f"{date_prefix}-{clean_slug}"
     target_change_dir = changes_dir / change_folder_name
 
@@ -56,13 +98,15 @@ def main() -> None:
         .replace("[Título del cambio]", title)
         .replace("MOD-[slug]", args.module)
         .replace("YYYY-MM-DD", today_str)
-        .replace("tier: standard", f"tier: {args.tier}")
+        .replace("tier: standard", f"tier: {tier}")
     )
 
     # Personalizar tasks
     tasks_content = tasks_template.replace("[Título del Cambio]", title).replace(
         "[slug-del-cambio]", change_folder_name
     )
+    if repro_evidence:
+        tasks_content = repro_evidence + tasks_content
 
     (target_change_dir / "proposal.md").write_text(proposal_content, encoding="utf-8")
     (target_change_dir / "tasks.md").write_text(tasks_content, encoding="utf-8")

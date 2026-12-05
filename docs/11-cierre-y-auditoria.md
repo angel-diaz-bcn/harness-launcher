@@ -34,7 +34,7 @@ Un cambio está terminado cuando:
 
 - [ ] `harness-validator --strict` devuelve 0.
 - [ ] `preflight` devuelve 0.
-- [ ] `sync-sdd --check --strict` devuelve 0 (sin deriva, sin rutas/tests rotos, sin archivos fuera de módulo, sin anclas `@sdd` huérfanas ni reglas/contratos sin ancla).
+- [ ] `sync-sdd --check --strict` devuelve 0 (sin deriva, sin rutas/tests rotos, sin archivos fuera de módulo, sin anclas `@sdd` huérfanas, sin reglas/contratos sin ancla y sin propuestas `READY_TO_CONSOLIDATE` sin archivar en `archive/`).
 - [ ] `harness-status` reporta `SALUDABLE (100% VERDE)`.
 - [ ] Cada skill tocada mantiene manifiesto, runner, doc y registro.
 - [ ] Cada scope apunta a rutas existentes.
@@ -98,13 +98,14 @@ justificación y su versión.
 ## Rutina mínima por cambio
 
 ```
-1. harness-validator --strict
-2. preflight
-3. sync-sdd --check --strict
-4. harness-status
-5. ¿Cambió el comportamiento? → actualizar spec, @sdd, mapa y ejecutar sync-sdd --baseline
-6. ¿Error recurrente?        → añadir a failure_modes.md
-7. ¿Decisión estructural?    → añadir ADR
+1. consolidate-change <change_id> (si hay propuestas terminadas en changes/)
+2. harness-validator --strict
+3. preflight
+4. sync-sdd --check --strict
+5. harness-status
+6. ¿Cambió el comportamiento? → actualizar spec, @sdd, mapa y ejecutar sync-sdd --baseline
+7. ¿Error recurrente?        → añadir a failure_modes.md
+8. ¿Decisión estructural?    → añadir ADR
 ```
 
 ## 7. Integración continua dual (GitHub Actions y GitLab CI)

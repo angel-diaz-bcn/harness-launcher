@@ -12,4 +12,10 @@ arguments:
   - name: --module
     required: false
     description: ID del módulo afectado
+  - name: --bugfix
+    required: false
+    description: Exige reproducción en rojo previa mediante --repro
+  - name: --repro
+    required: false
+    description: Comando de reproducción que debe fallar (exit != 0) antes de implementar
 

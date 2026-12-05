@@ -752,6 +752,9 @@ def main() -> None:
         has_blocking_tasks = (
             any(i.sync_state == "PENDING_TASKS" and (args.strict or i.status == "IMPLEMENTING") for i in items)
         )
+        has_unconsolidated = (
+            args.strict and any(i.sync_state == "READY_TO_CONSOLIDATE" for i in items)
+        )
         is_success = not (
             has_hash_drift
             or has_map_errors
@@ -759,6 +762,7 @@ def main() -> None:
             or has_unanchored_specs
             or has_uncovered_code
             or has_blocking_tasks
+            or has_unconsolidated
         )
 
     report = SddSyncReport(

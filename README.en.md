@@ -240,7 +240,7 @@ python .ai-harness/skills/sync-sdd/runner.py --check
 |---|---|---|
 | **`harness-validator`** | Harness structural integrity | Missing context docs, unreplaced placeholders, missing 5 canonical module sections, grouped `BR-001..010` ranges, or invalid frontmatter. |
 | **`preflight`** | Source code & architecture quality | Multi-stack test/linter failures (Flutter, Node/TS, Python, Go), cross-feature private imports, `any`/`dynamic` leakage, or hardcoded UI literals. |
-| **`sync-sdd`** | Bidirectional Spec Anchor (Spec ↔ Code) | Living module targets missing (`MISSING`), spec/code hash drift (`DIVERGED`), broken `Mapa de Implementación` paths or test files, orphan `@sdd` anchors (`SDD-ORPHAN-ANCHOR`), unanchored `BR-*` rules (`CRITICAL`/`WARNING`/`INFO`) or `CT-*` contracts (`SDD-UNANCHORED-SPEC`, failing in `--strict`), anchor stuffing, or uncompleted tasks in `changes/`. |
+| **`sync-sdd`** | Bidirectional Spec Anchor (Spec ↔ Code) | Living module targets missing (`MISSING`), spec/code hash drift (`DIVERGED`), broken `Mapa de Implementación` paths or test files, orphan `@sdd` anchors (`SDD-ORPHAN-ANCHOR`), unanchored `BR-*` rules (`CRITICAL`/`WARNING`/`INFO`) or `CT-*` contracts (`SDD-UNANCHORED-SPEC`, failing in `--strict`), anchor stuffing, uncompleted tasks, or unarchived `READY_TO_CONSOLIDATE` proposals in `changes/` (failing in `--strict`). |
 
 ---
 
@@ -256,10 +256,11 @@ All harness capabilities are packaged as executable Python skills and invocable 
 | `/sync-sdd.md` | Audits parity between living specs, tasks, and disk code | `python .ai-harness/skills/sync-sdd/runner.py` |
 | `/harness-status.md` | Unified harness health dashboard | `python .ai-harness/skills/harness-status/runner.py` |
 | `/app-builder.md` | End-to-end SDD-First + TDD builder | `python .ai-harness/skills/app-builder/runner.py` |
-| `/propose-change.md` | Generates an isolated change proposal (OpenSpec delta) | `python .ai-harness/skills/propose-change/runner.py` |
+| `/propose-change.md` | Generates an isolated change proposal (OpenSpec delta; `--bugfix --repro` enforces failing repro) | `python .ai-harness/skills/propose-change/runner.py` |
 | `/consolidate-change.md` | Consolidates and archives an approved change proposal | `python .ai-harness/skills/consolidate-change/runner.py` |
 | `/launch-app.md` | Launches the application according to its configured stack | `python .ai-harness/skills/launch-app/runner.py` |
 | `/git-publish.md` | Runs quality gates and pushes to Git under explicit command (blocks files > 25 MB via `--max-file-mb`; supports `--tracked-only` and `--paths`) | `python .ai-harness/skills/git-publish/runner.py push` |
+| `/diff-review.md` | Optional adversarial review package (`git diff` + active `proposal.md`) on demand | `python .ai-harness/skills/diff-review/runner.py` |
 | `/list-skills.md` | Lists all active and available harness tools | Reads `.ai-harness/skills/registry.yaml` |
 
 ---

@@ -239,7 +239,7 @@ python .ai-harness/skills/sync-sdd/runner.py --check
 |---|---|---|
 | **`harness-validator`** | Integridad del arnés | Documentos ausentes, tags `<PROYECTO>` sin rellenar, módulos sin las 5 secciones, rangos `BR-001..010` o frontmatter inválido. |
 | **`preflight`** | Calidad del código fuente | Fallo de tests/linters multi-stack (Flutter, Node/TS, Python, Go), imports cruzados entre features privadas, `any`/`dynamic`, estilos literales o paquetes vetados. |
-| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas o tests rotos en `Mapa de implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla (`SDD-UNANCHORED-SPEC`, fallo en `--strict`), *anchor stuffing* o tareas pendientes en `changes/`. |
+| **`sync-sdd`** | Spec Anchor bidireccional (spec ↔ código) | Target ausente (`MISSING`), deriva de hash en spec o código (`DIVERGED`), rutas o tests rotos en `Mapa de implementación`, anclas `@sdd` huérfanas (`SDD-ORPHAN-ANCHOR`), reglas `BR-*` (`CRITICAL`/`WARNING`/`INFO`) o contratos `CT-*` sin ancla (`SDD-UNANCHORED-SPEC`, fallo en `--strict`), *anchor stuffing*, tareas pendientes o propuestas `READY_TO_CONSOLIDATE` sin archivar en `changes/` (fallo en `--strict`). |
 
 ---
 
@@ -255,10 +255,11 @@ Todas las capacidades del arnés están empaquetadas como ***skills* ejecutables
 | `/sync-sdd.md` | Audita módulos vivos y tareas OpenSpec | `python .ai-harness/skills/sync-sdd/runner.py` |
 | `/harness-status.md` | Panel unificado de salud del arnés | `python .ai-harness/skills/harness-status/runner.py` |
 | `/app-builder.md` | Orquestador end-to-end SDD-First + TDD | `python .ai-harness/skills/app-builder/runner.py` |
-| `/propose-change.md` | Crea una propuesta de cambio (delta OpenSpec) | `python .ai-harness/skills/propose-change/runner.py` |
+| `/propose-change.md` | Crea una propuesta de cambio (delta OpenSpec; `--bugfix --repro` exige reproducción en rojo) | `python .ai-harness/skills/propose-change/runner.py` |
 | `/consolidate-change.md` | Consolida y archiva un cambio aprobado | `python .ai-harness/skills/consolidate-change/runner.py` |
 | `/launch-app.md` | Arranca la aplicación según su stack | `python .ai-harness/skills/launch-app/runner.py` |
 | `/git-publish.md` | Publicación protegida en Git bajo demanda (bloquea archivos > 25 MB con `--max-file-mb`; admite `--tracked-only` y `--paths`) | `python .ai-harness/skills/git-publish/runner.py push` |
+| `/diff-review.md` | Revisión adversaria opcional de `git diff` + `proposal.md` (bajo demanda) | `python .ai-harness/skills/diff-review/runner.py` |
 | `/list-skills.md` | Inventario de capacidades registradas | Lee `.ai-harness/skills/registry.yaml` |
 
 ---

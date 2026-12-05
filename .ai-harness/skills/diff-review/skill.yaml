@@ -1,0 +1,11 @@
+name: diff-review
+version: 1.0.0
+description: Empaqueta git diff y la propuesta OpenSpec activa para revisión adversaria opcional bajo demanda.
+command: python .ai-harness/skills/diff-review/runner.py
+arguments:
+  - name: --staged
+    required: false
+    description: Incluir únicamente cambios en stage (git diff --cached)
+  - name: --max-lines
+    required: false
+    description: Máximo de líneas de diff a empaquetar (default 600)

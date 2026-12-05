@@ -24,6 +24,13 @@ Ejemplo:
 python .ai-harness/skills/propose-change/runner.py add-google-oauth --module MOD-auth --title "Inicio de sesión con Google OAuth"
 ```
 
+### Modo `--bugfix` (reproducción obligatoria en rojo)
+Para corregir fallos, exige demostrar que el test o script falla **antes** de tocar código:
+```bash
+python .ai-harness/skills/propose-change/runner.py fix-wind-units --module MOD-core --bugfix --repro "pytest tests/test_wind.py -k units"
+```
+Si el comando devuelve `exit 0`, el runner aborta; si falla (`exit != 0`), registra la evidencia en `tasks.md` y habilita la corrección.
+
 ## Artefactos generados
 
 1. `.ai-harness/sdd/changes/[YYYY-MM]-[slug]/proposal.md`: Contiene la motivación, los contratos/reglas que se añaden (`+`), modifican (`~`) o deprecian (`-`).

@@ -26,6 +26,9 @@ sombrero lleva.
 5. **Dependencias mínimas:** cada dependencia nueva se justifica en un ADR.
 6. **Privacidad por defecto:** no se recogen datos personales sin necesidad
    explícita y declarada.
+7. **Podar antes de añadir (*Subtract before you add*):** en refactorizaciones y
+   mantenimiento, priorizar la eliminación de código muerto, duplicación y
+   capas intermedias antes de crear archivos o abstracciones nuevas.
 
 ## 3. Jerarquía de autoridad
 

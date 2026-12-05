@@ -927,9 +927,16 @@ implementación.
 
 ## 1. Carga inicial obligatoria (JIT)
 
-Antes de leer código, proponer cambios o escribir archivos, cargar en este orden:
+Antes de leer código, proponer cambios o escribir archivos, selecciona el perfil de la tarea y carga **solo** los pasos indicados en ese orden:
 
-1. `.ai-harness/context/system_identity.md` — rol y postura del agente.
+| Perfil | Cuándo aplica | Pasos a cargar |
+|---|---|---|
+| `feature` | Nueva funcionalidad o cambio de contrato | 1–9 (completo) |
+| `bugfix` | Corrección de fallo puntual (`--bugfix`) | 1, 4, 6, 8, 9 (añadir 5 solo si toca UI) |
+| `refactor` | Poda, simplificación o limpieza interna | 1, 4, 6, 8 (aplicando *podar antes de añadir*) |
+| `audit` | Revisión, diagnóstico o validación | 1, 2, 7, 8 |
+
+1. `.ai-harness/context/system_identity.md` — rol, postura y poda activa.
 2. `.ai-harness/context/harness_governance.md` — reglas del propio arnés.
 3. `.ai-harness/context/project_overview.md` — visión y módulos del producto.
 4. `.ai-harness/context/architecture_rules.md` — fronteras e invariantes.
@@ -995,11 +1002,12 @@ incluye la extensión `.md`. Si no aparecen en el menú `/`, recargar la ventana
 
 Antes de declarar una tarea terminada:
 
-1. Ejecutar `python .ai-harness/skills/harness-validator/runner.py --strict`.
-2. Ejecutar `python .ai-harness/skills/preflight/runner.py`.
-3. Ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check --strict`.
-4. Corregir la causa raíz de cualquier fallo; no reejecutar a ciegas.
-5. Actualizar el módulo maestro, anclas `@sdd`, `Mapa de Implementación` y refrescar con `sync-sdd --baseline`.
+1. Ejecutar `python .ai-harness/skills/consolidate-change/runner.py <change_id>` para archivar toda propuesta terminada de `.ai-harness/sdd/changes/` en `.ai-harness/sdd/archive/` (no dejar propuestas completadas en `changes/`).
+2. Ejecutar `python .ai-harness/skills/harness-validator/runner.py --strict`.
+3. Ejecutar `python .ai-harness/skills/preflight/runner.py`.
+4. Ejecutar `python .ai-harness/skills/sync-sdd/runner.py --check --strict` (en `--strict` falla si quedan propuestas `READY_TO_CONSOLIDATE` sin archivar).
+5. Corregir la causa raíz de cualquier fallo; no reejecutar a ciegas.
+6. Actualizar el módulo maestro, anclas `@sdd`, `Mapa de Implementación` y refrescar con `sync-sdd --baseline`.
 """
         agents_path = self.workspace_root / "AGENTS.md"
         if not self.force and agents_path.exists() and self.manifest.identity.slug != "harness-launcher" and not self.dry_run:

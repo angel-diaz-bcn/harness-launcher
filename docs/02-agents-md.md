@@ -37,8 +37,7 @@ identidad → gobernanza → producto → arquitectura → diseño
    → scope de la tarea → framework SDD → módulo vivo y propuesta activa → fallos conocidos
 ```
 
-Es **just-in-time**: se carga lo necesario para la tarea, en ese orden, no todo
-el repositorio. Si falta el scope o la spec, el agente se detiene.
+Es **just-in-time** y filtrada por **perfil de tarea** (`feature`, `bugfix`, `refactor`, `audit`): se carga solo lo necesario para el tipo de trabajo, en ese orden, no todo el repositorio. Si falta el scope o la spec, el agente se detiene.
 
 ### Enrutamiento
 

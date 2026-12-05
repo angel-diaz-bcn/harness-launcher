@@ -142,11 +142,12 @@ El repositorio cuenta con **10 skills ejecutables** registradas en `.ai-harness/
 | `preflight` | Audita la calidad del código fuente, arquitectura, contratos y tokens | Antes de cerrar cambios de producto |
 | `sync-sdd` | Sensor bidireccional **OpenSpec + Spec Anchor** (`spec ↔ código`) | Tras consolidar, implementar o en cierre |
 | `harness-status` | Panel único de salud (une las 3 puertas + métricas `@sdd`) | En cualquier momento / antes de entregar |
-| `propose-change` | Crea una propuesta aislada (delta) en `changes/` | Antes de tocar código (Regla #1 SDD-First) |
+| `propose-change` | Crea una propuesta aislada (delta) en `changes/` (admite `--bugfix --repro` para exigir reproducción en rojo) | Antes de tocar código (Regla #1 SDD-First) |
 | `consolidate-change` | Aplica el cambio aprobado en `modules/` y archiva en `archive/` | Tras aprobar la propuesta |
 | `app-builder` | Orquesta la construcción end-to-end por fases (SDD-First + TDD + gates) | Al construir una app o feature completa |
 | `launch-app` | Arranca la aplicación según el stack de `harness.config.yaml` | Para probar o previsualizar en local |
 | `git-publish` | Hace `add`, `commit` y `push` tras pasar todas las puertas | Solo bajo petición explícita del usuario |
+| `diff-review` | Empaqueta `git diff` + `proposal.md` activo para revisión adversaria aislada | Opcional bajo demanda antes de consolidar |
 
 ---
 

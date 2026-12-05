@@ -197,6 +197,7 @@ Inicia una nueva propuesta de cambio según la metodología OpenSpec para su rev
 
 ```bash
 python .ai-harness/skills/propose-change/runner.py <slug> --module <MOD-id> --title "<Título del cambio>"
+python .ai-harness/skills/propose-change/runner.py <slug> --module <MOD-id> --bugfix --repro "<comando que falla>"
 ```
 """
 
@@ -489,4 +490,10 @@ skills:
     command: python .ai-harness/skills/git-publish/runner.py
     doc: .agents/skills/git-publish/SKILL.md
     description: Publica en Git ({m.git_remote.provider.value.upper()}) bajo demanda explícita.
+
+  - name: diff-review
+    status: active
+    command: python .ai-harness/skills/diff-review/runner.py
+    doc: .agents/skills/diff-review/SKILL.md
+    description: Empaqueta git diff y la propuesta activa para revisión adversaria opcional bajo demanda.
 """

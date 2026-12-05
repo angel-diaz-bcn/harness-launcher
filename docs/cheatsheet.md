@@ -30,7 +30,11 @@ python .ai-harness/skills/sync-sdd/runner.py --baseline
 
 # Propuestas y consolidación OpenSpec (prefijo YYYY-MM-DD)
 python .ai-harness/skills/propose-change/runner.py add-oauth --module MOD-auth --title "Google OAuth"
+python .ai-harness/skills/propose-change/runner.py fix-units --module MOD-core --bugfix --repro "pytest -k units"
 python .ai-harness/skills/consolidate-change/runner.py 2026-11-27-add-oauth
+
+# Revisión adversaria opcional del diff (bajo demanda)
+python .ai-harness/skills/diff-review/runner.py
 
 # Arranque (stack Flutter)
 python .ai-harness/skills/launch-app/runner.py --list
