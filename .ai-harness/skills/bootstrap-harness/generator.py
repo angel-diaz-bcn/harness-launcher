@@ -33,14 +33,44 @@ from generators.sdd_gen import SDDGenerator
 from generators.skills_gen import SkillsGenerator
 
 
+LAUNCHER_DOC_FILES = (
+    "00-indice.md",
+    "01-que-es-un-harness.md",
+    "02-agents-md.md",
+    "03-contexto.md",
+    "04-scopes.md",
+    "05-sdd.md",
+    "06-design-system.md",
+    "07-memoria.md",
+    "08-skills-y-validadores.md",
+    "09-workflows.md",
+    "10-ignorar.md",
+    "11-cierre-y-auditoria.md",
+    "12-bootstrap-harness.md",
+    "13-ejemplo-practico-paso-a-paso.md",
+    "cheatsheet.md",
+)
+_IGNORE_START = "# >>> harness-launcher"
+_IGNORE_END = "# <<< harness-launcher"
+
+
 class HarnessGenerator:
     """Compila y escribe todos los artefactos del arnés a partir de un manifiesto."""
 
-    def __init__(self, manifest: BootstrapManifest, workspace_root: Path, dry_run: bool = False) -> None:
+    def __init__(
+        self,
+        manifest: BootstrapManifest,
+        workspace_root: Path,
+        dry_run: bool = False,
+        force: bool = False,
+        adopt: bool = False,
+    ) -> None:
         self.manifest = manifest
         self.workspace_root = Path(workspace_root).resolve()
         self.harness_dir = self.workspace_root / ".ai-harness"
         self.dry_run = dry_run
+        self.force = force
+        self.adopt = adopt
         self.generated_files: list[str] = []
 
     def _write(self, target_path: Path, content: str) -> None:
@@ -50,6 +80,26 @@ class HarnessGenerator:
             return
         target_path.parent.mkdir(parents=True, exist_ok=True)
         target_path.write_text(content.strip() + "\n", encoding="utf-8")
+
+    def _merge_ignore_file(self, target_path: Path, content: str) -> None:
+        """Fusiona exclusiones de forma idempotente si el archivo ya existe y no hay --force."""
+        if self.force or not target_path.exists() or self.manifest.identity.slug == "harness-launcher":
+            self._write(target_path, content)
+            return
+
+        existing = target_path.read_text(encoding="utf-8", errors="ignore")
+        block = f"{_IGNORE_START}\n{content.strip()}\n{_IGNORE_END}\n"
+        if _IGNORE_START in existing and _IGNORE_END in existing:
+            before = existing.split(_IGNORE_START, 1)[0].rstrip()
+            after = existing.split(_IGNORE_END, 1)[1].lstrip()
+            merged = "\n\n".join(part for part in (before, block.strip(), after) if part) + "\n"
+        else:
+            merged = existing.rstrip() + "\n\n" + block
+
+        rel = target_path.relative_to(self.workspace_root)
+        self.generated_files.append(str(rel))
+        if not self.dry_run:
+            target_path.write_text(merged, encoding="utf-8")
 
     def execute(self) -> list[str]:
         """Genera el árbol completo del arnés en el orden de gobernanza estricto."""
@@ -119,11 +169,17 @@ class HarnessGenerator:
         if self.manifest.identity.slug == "harness-launcher" or self.dry_run:
             return
 
-        # Si se clonó el repositorio de harness-launcher, remover la carpeta docs/ propia del launcher
-        # tal como estipula MANIFEST.md y AGENTS.md §6
-        launcher_doc = self.workspace_root / "docs" / "00-indice.md"
+        # Si se clonó el repositorio de harness-launcher, remover solo los ficheros docs/ propios del launcher
+        # y eliminar docs/ únicamente si queda vacío.
+        docs_dir = self.workspace_root / "docs"
+        launcher_doc = docs_dir / "00-indice.md"
         if launcher_doc.exists():
-            shutil.rmtree(self.workspace_root / "docs", ignore_errors=True)
+            for fname in LAUNCHER_DOC_FILES:
+                candidate = docs_dir / fname
+                if candidate.is_file():
+                    candidate.unlink()
+            if docs_dir.exists() and not any(docs_dir.iterdir()):
+                docs_dir.rmdir()
 
     # -------------------------------------------------------------------------
     # 1. harness.config.yaml
@@ -272,8 +328,8 @@ invariants:
             content = gen.generate_scope(scope)
             self._write(target_scopes_dir / fname, content)
 
-        # Si hay scopes antiguos o huérfanos que no pertenecen a los scopes del proyecto, limpiarlos
-        if target_scopes_dir.exists() and not self.dry_run and self.manifest.identity.slug != "harness-launcher":
+        # Si hay scopes antiguos o huérfanos que no pertenecen a los scopes del proyecto, limpiarlos (salvo en --adopt)
+        if target_scopes_dir.exists() and not self.dry_run and not self.adopt and self.manifest.identity.slug != "harness-launcher":
             for old_f in target_scopes_dir.glob("block_*.md"):
                 if old_f.name not in valid_scope_files:
                     old_f.unlink()
@@ -312,9 +368,9 @@ invariants:
         for filepath, content in gen.generate_all().items():
             self._write(self.harness_dir / "sdd" / filepath, content)
 
-        # Si hay módulos huérfanos en modules/, eliminarlos
+        # Si hay módulos huérfanos en modules/, eliminarlos (salvo en --adopt)
         target_modules_dir = self.harness_dir / "sdd" / "modules"
-        if target_modules_dir.exists() and not self.dry_run and self.manifest.identity.slug != "harness-launcher":
+        if target_modules_dir.exists() and not self.dry_run and not self.adopt and self.manifest.identity.slug != "harness-launcher":
             for old_m in target_modules_dir.glob("*.md"):
                 if old_m.name not in valid_modules:
                     old_m.unlink()
@@ -482,7 +538,7 @@ coverage/
 
 {extra_ignores}
 """
-        self._write(self.workspace_root / ".gitignore", content)
+        self._merge_ignore_file(self.workspace_root / ".gitignore", content)
 
     def _generate_aiignore(self) -> None:
         content = """# =============================================================================
@@ -507,7 +563,7 @@ __pycache__/
 coverage/
 *.map
 """
-        self._write(self.workspace_root / ".aiignore", content)
+        self._merge_ignore_file(self.workspace_root / ".aiignore", content)
 
     # -------------------------------------------------------------------------
     # 11. Configuración Git Remoto y Pipeline CI/CD (GitLab vs GitHub)
@@ -518,7 +574,14 @@ coverage/
             try:
                 res = subprocess.run(["git", "remote", "get-url", "origin"], cwd=self.workspace_root, capture_output=True, text=True)
                 if res.returncode == 0:
-                    subprocess.run(["git", "remote", "set-url", "origin", m.git_remote.url], cwd=self.workspace_root, check=False)
+                    current_url = res.stdout.strip()
+                    if current_url != m.git_remote.url.strip():
+                        if self.force:
+                            subprocess.run(["git", "remote", "set-url", "origin", m.git_remote.url], cwd=self.workspace_root, check=False)
+                        else:
+                            print(
+                                f"\033[33m[AVISO] Se conserva 'origin' existente ({current_url}) en lugar de '{m.git_remote.url}'. Usa --force para sobrescribir.\033[0m"
+                            )
                 else:
                     subprocess.run(["git", "remote", "add", "origin", m.git_remote.url], cwd=self.workspace_root, check=False)
             except Exception:
@@ -587,10 +650,28 @@ jobs:
     # 12. Dependencias del arnés (requirements.txt)
     # -------------------------------------------------------------------------
     def _generate_requirements_txt(self) -> None:
-        content = """pyyaml>=6.0.0
-pydantic>=2.0.0
-"""
-        self._write(self.workspace_root / "requirements.txt", content)
+        req_path = self.workspace_root / "requirements.txt"
+        required = ("pyyaml>=6.0.0", "pydantic>=2.0.0")
+        if not self.force and req_path.exists() and self.manifest.identity.slug != "harness-launcher":
+            existing = req_path.read_text(encoding="utf-8", errors="ignore")
+            existing_names = {
+                line.strip().split("==")[0].split(">=")[0].split("<=")[0].split("~=")[0].strip().lower()
+                for line in existing.splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            }
+            missing = [
+                dep for dep in required
+                if dep.split(">=")[0].lower() not in existing_names
+            ]
+            if missing and not self.dry_run:
+                addition = "\n# --- Harness Tooling ---\n" + "\n".join(missing) + "\n"
+                req_path.write_text(existing.rstrip() + "\n" + addition, encoding="utf-8")
+            if missing:
+                self.generated_files.append("requirements.txt")
+            return
+
+        content = "\n".join(required) + "\n"
+        self._write(req_path, content)
 
     # -------------------------------------------------------------------------
     # 13. Manifiesto del arnés (MANIFEST.md)
@@ -753,7 +834,11 @@ python .ai-harness/skills/sync-sdd/runner.py
 
 Cualquier agente de IA que colabore en este repositorio debe comenzar leyendo obligatoriamente [`AGENTS.md`](AGENTS.md) y ejecutar la carga JIT en el orden exacto indicado antes de inspeccionar o modificar código.
 {author_section_es}"""
-        self._write(self.workspace_root / "README.md", content_es)
+        readme_es = self.workspace_root / "README.md"
+        if not self.force and readme_es.exists() and self.manifest.identity.slug != "harness-launcher":
+            print("\033[33m[AVISO] Se conserva README.md existente. Usa --force para sobrescribir.\033[0m")
+        else:
+            self._write(readme_es, content_es)
 
         # 2. README en Inglés
         content_en = f"""# {m.identity.name}
@@ -814,7 +899,11 @@ python .ai-harness/skills/sync-sdd/runner.py
 
 Any autonomous AI agent collaborating on this repository must strictly start by reading [`AGENTS.md`](AGENTS.md) and execute the JIT context loading sequence before touching code.
 {author_section_en}"""
-        self._write(self.workspace_root / "README.en.md", content_en)
+        readme_en = self.workspace_root / "README.en.md"
+        if not self.force and readme_en.exists() and self.manifest.identity.slug != "harness-launcher":
+            print("\033[33m[AVISO] Se conserva README.en.md existente. Usa --force para sobrescribir.\033[0m")
+        else:
+            self._write(readme_en, content_en)
 
     # -------------------------------------------------------------------------
     # 15. Y AL FINAL: AGENTS.md (Orquestador Estricto sin reglas de negocio)
@@ -912,7 +1001,15 @@ Antes de declarar una tarea terminada:
 4. Corregir la causa raíz de cualquier fallo; no reejecutar a ciegas.
 5. Actualizar el módulo maestro, anclas `@sdd`, `Mapa de Implementación` y refrescar con `sync-sdd --baseline`.
 """
-        self._write(self.workspace_root / "AGENTS.md", content)
+        agents_path = self.workspace_root / "AGENTS.md"
+        if not self.force and agents_path.exists() and self.manifest.identity.slug != "harness-launcher" and not self.dry_run:
+            existing_agents = agents_path.read_text(encoding="utf-8", errors="ignore")
+            if "Orquestador del arnés" not in existing_agents:
+                backup_path = self.workspace_root / "AGENTS.pre-harness.md"
+                if not backup_path.exists():
+                    shutil.copy2(agents_path, backup_path)
+                    print("\033[33m[AVISO] Se respaldó el AGENTS.md previo en AGENTS.pre-harness.md.\033[0m")
+        self._write(agents_path, content)
 
     @staticmethod
     def _to_yaml_list(items: list[str], indent: int = 4) -> str:

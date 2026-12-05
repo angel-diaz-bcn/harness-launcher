@@ -77,9 +77,33 @@ def main() -> None:
         action="store_true",
         help="No ejecuta harness-validator al finalizar",
     )
+    parser.add_argument(
+        "--adopt",
+        action="store_true",
+        help="Modo seguro para proyectos ya existentes (preserva README, requirements, .gitignore, origin y SDD previos)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Fuerza la regeneración completa incluso si el arnés ya está inicializado",
+    )
 
     args = parser.parse_args()
     workspace_root = workspace_of(harness_dir)
+
+    existing_cfg = workspace_root / "harness.config.yaml"
+    if existing_cfg.exists() and not args.force and not args.adopt and not args.dry_run:
+        try:
+            cfg_data = yaml.safe_load(existing_cfg.read_text(encoding="utf-8", errors="ignore")) or {}
+            existing_slug = str(cfg_data.get("project", {}).get("slug", "")).strip()
+        except Exception:
+            existing_slug = ""
+        if existing_slug and existing_slug not in ("<proyecto>", "harness-launcher"):
+            print(
+                f"\033[91m[ERROR] El arnés ya está inicializado para '{existing_slug}' en {workspace_root}.\033[0m\n"
+                "Usa --adopt para integrar cambios de forma segura sin pisar archivos existentes, o --force para regenerar."
+            )
+            sys.exit(1)
 
     manifest: BootstrapManifest
 
@@ -131,7 +155,13 @@ def main() -> None:
     if args.dry_run:
         print("\033[33m[MODO SIMULACIÓN --dry-run ACTIVO: no se escribirá en disco]\033[0m")
 
-    generator = HarnessGenerator(manifest, workspace_root, dry_run=args.dry_run)
+    generator = HarnessGenerator(
+        manifest,
+        workspace_root,
+        dry_run=args.dry_run,
+        force=args.force,
+        adopt=args.adopt,
+    )
     files = generator.execute()
 
     print(f"\033[92m[ÉXITO] Se generaron/planificaron {len(files)} artefactos:\033[0m")

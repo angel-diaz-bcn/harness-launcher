@@ -29,6 +29,22 @@ class GitPublishConfig(BaseModel):
         default=False, description="Saltar comprobaciones preflight (NO RECOMENDADO)"
     )
     rebase: bool = Field(default=True, description="Usar --rebase en operaciones de pull")
+    paths: list[str] = Field(
+        default_factory=list,
+        description="Rutas específicas a añadir al stage en lugar de 'git add .'",
+    )
+    tracked_only: bool = Field(
+        default=False,
+        description="Usar 'git add -u' para incluir solo archivos ya rastreados",
+    )
+    max_file_mb: float = Field(
+        default=25.0,
+        description="Límite de tamaño por archivo (MB) antes de abortar el stage",
+    )
+    allow_large: bool = Field(
+        default=False,
+        description="Permitir archivos por encima de max_file_mb",
+    )
 
 
 class GitPublishResult(BaseModel):

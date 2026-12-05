@@ -151,6 +151,41 @@ def _run_preflight_checks(root: Path) -> bool:
     return True
 
 
+def _find_oversized_pending_files(
+    root: Path, max_file_mb: float, paths: list[str] | None = None, tracked_only: bool = False
+) -> list[tuple[str, float]]:
+    """Detecta archivos pendientes de commit que superan max_file_mb antes de hacer stage."""
+    cmd = ["git", "status", "--porcelain", "-uall"]
+    if paths:
+        cmd.extend(["--", *paths])
+    res = _run_cmd(cmd, cwd=root, check=False)
+    if res.returncode != 0 or not res.stdout.strip():
+        return []
+
+    limit_bytes = max_file_mb * 1024 * 1024
+    oversized: list[tuple[str, float]] = []
+    for line in res.stdout.splitlines():
+        if len(line) < 4:
+            continue
+        status = line[:2]
+        if tracked_only and status == "??":
+            continue
+        if "D" in status:
+            continue
+        rel_path = line[3:].strip().strip('"')
+        if " -> " in rel_path:
+            rel_path = rel_path.split(" -> ", 1)[1].strip().strip('"')
+        candidate = root / rel_path
+        try:
+            if candidate.is_file():
+                size = candidate.stat().st_size
+                if size > limit_bytes:
+                    oversized.append((rel_path, size / (1024 * 1024)))
+        except OSError:
+            continue
+    return oversized
+
+
 def execute_git_publish(config: GitPublishConfig, root: Path) -> GitPublishResult:
     target_branch = config.branch or _get_current_branch(root)
     preflight_passed = True
@@ -215,9 +250,39 @@ def execute_git_publish(config: GitPublishConfig, root: Path) -> GitPublishResul
                     stderr="Missing --message parameter.",
                 )
 
+            # Guard: evitar incluir archivos gigantes por accidente en git add .
+            if not config.allow_large and config.max_file_mb > 0:
+                oversized = _find_oversized_pending_files(
+                    root,
+                    config.max_file_mb,
+                    paths=config.paths or None,
+                    tracked_only=config.tracked_only,
+                )
+                if oversized:
+                    details = ", ".join(f"{p} ({sz:.1f} MB)" for p, sz in oversized[:5])
+                    return GitPublishResult(
+                        success=False,
+                        action=config.action,
+                        branch=target_branch,
+                        message=(
+                            f"Abortado antes de hacer stage: archivos > {config.max_file_mb:g} MB detectados: "
+                            f"{details}. Añádelos a .gitignore o usa --tracked-only / --paths / --allow-large."
+                        ),
+                        preflight_passed=preflight_passed,
+                        stdout="",
+                        stderr="Oversized pending files detected.",
+                    )
+
             # Stage changes
-            print("\033[1m[Git Publish] Staging changes (git add .)...\033[0m")
-            _run_cmd(["git", "add", "."], cwd=root, check=True)
+            if config.paths:
+                print(f"\033[1m[Git Publish] Staging selected paths ({len(config.paths)})...\033[0m")
+                _run_cmd(["git", "add", "--", *config.paths], cwd=root, check=True)
+            elif config.tracked_only:
+                print("\033[1m[Git Publish] Staging tracked changes (git add -u)...\033[0m")
+                _run_cmd(["git", "add", "-u"], cwd=root, check=True)
+            else:
+                print("\033[1m[Git Publish] Staging changes (git add .)...\033[0m")
+                _run_cmd(["git", "add", "."], cwd=root, check=True)
 
             # Check if there are staged changes to commit
             status_res = _run_cmd(["git", "status", "--porcelain"], cwd=root, check=True)
@@ -324,6 +389,28 @@ def main() -> None:
         action="store_true",
         help="No usar --rebase al hacer pull",
     )
+    parser.add_argument(
+        "--paths",
+        nargs="+",
+        default=[],
+        help="Rutas específicas a añadir al stage en lugar de 'git add .'",
+    )
+    parser.add_argument(
+        "--tracked-only",
+        action="store_true",
+        help="Añadir solo archivos ya rastreados (git add -u)",
+    )
+    parser.add_argument(
+        "--max-file-mb",
+        type=float,
+        default=25.0,
+        help="Tamaño máximo permitido por archivo en MB antes de abortar (default: 25)",
+    )
+    parser.add_argument(
+        "--allow-large",
+        action="store_true",
+        help="Permitir hacer stage de archivos que superen --max-file-mb",
+    )
 
     args = parser.parse_args()
     workspace_root = harness_dir.parent
@@ -335,6 +422,10 @@ def main() -> None:
         remote=args.remote,
         skip_verify=args.no_verify,
         rebase=not args.no_rebase,
+        paths=args.paths,
+        tracked_only=args.tracked_only,
+        max_file_mb=args.max_file_mb,
+        allow_large=args.allow_large,
     )
 
     result = execute_git_publish(config, workspace_root)

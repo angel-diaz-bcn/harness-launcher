@@ -15,16 +15,16 @@ checks_dir = Path(__file__).resolve().parent
 if str(checks_dir) not in sys.path:
     sys.path.insert(0, str(checks_dir))
 
-from common import find_project_root, get_project_stack, read_text
+from common import configured_source_roots, find_project_root, read_text
 from harness_config import load_config
 from models import CheckResult, CheckStatus, CheckViolation
 
 
-def _declared_packages(root: Path) -> set[str]:
+def _declared_packages_in_dir(base: Path) -> set[str]:
     packages: set[str] = set()
 
     # 1. Node (package.json)
-    pkg_json_path = root / "package.json"
+    pkg_json_path = base / "package.json"
     if pkg_json_path.exists():
         try:
             data = json.loads(read_text(pkg_json_path))
@@ -35,7 +35,7 @@ def _declared_packages(root: Path) -> set[str]:
             pass
 
     # 2. Flutter (pubspec.yaml)
-    pubspec_path = root / "pubspec.yaml"
+    pubspec_path = base / "pubspec.yaml"
     if pubspec_path.exists():
         content = read_text(pubspec_path)
         sections = ("dependencies:", "dev_dependencies:")
@@ -54,15 +54,38 @@ def _declared_packages(root: Path) -> set[str]:
                 packages.add(key)
 
     # 3. Python (requirements.txt y pyproject.toml)
-    req_path = root / "requirements.txt"
+    req_path = base / "requirements.txt"
     if req_path.exists():
         for line in read_text(req_path).splitlines():
             line = line.strip()
             if line and not line.startswith("#"):
-                pkg = re.split(r"[=<>!~;]", line)[0].strip()
+                pkg = re.split(r"[=<>!~;\[]", line)[0].strip()
                 if pkg:
                     packages.add(pkg.lower())
 
+    pyproject_path = base / "pyproject.toml"
+    if pyproject_path.exists():
+        try:
+            import tomllib
+            pdata = tomllib.loads(read_text(pyproject_path))
+            for dep in pdata.get("project", {}).get("dependencies", []) or []:
+                pkg = re.split(r"[=<>!~;\[\s]", str(dep).strip())[0].strip()
+                if pkg:
+                    packages.add(pkg.lower())
+            poetry_deps = pdata.get("tool", {}).get("poetry", {}).get("dependencies", {}) or {}
+            for pkg in poetry_deps:
+                if str(pkg).lower() != "python":
+                    packages.add(str(pkg).lower())
+        except Exception:
+            pass
+
+    return packages
+
+
+def _declared_packages(root: Path) -> set[str]:
+    packages: set[str] = set()
+    for base in [root, *configured_source_roots(root)]:
+        packages.update(_declared_packages_in_dir(base))
     return packages
 
 

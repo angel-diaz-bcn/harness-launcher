@@ -210,6 +210,14 @@ python .ai-harness/skills/bootstrap-harness/runner.py --interactive
 ```
 *(También puedes simular sin escribir en disco añadiendo `--dry-run`).*
 
+#### 4. Integración en proyectos ya iniciados y monorepos (`--adopt`)
+Si integras el arnés sobre un repositorio con historial previo:
+```bash
+python .ai-harness/skills/bootstrap-harness/runner.py --adopt --manifest .ai-harness/input/manifest.yaml
+```
+* **Modo seguro (`--adopt`):** respalda un `AGENTS.md` previo en `AGENTS.pre-harness.md`, conserva `README*`, fusiona `requirements.txt` y `.gitignore`/`.aiignore` sin borrar reglas previas, respeta `origin`, mantiene `docs/` propios y preserva `scopes`/módulos SDD existentes. La re-ejecución sobre un arnés ya inicializado está bloqueada salvo `--adopt` o `--force`.
+* **Proyectos multi-stack / monorepo:** `preflight` detecta y valida múltiples lenguajes a la vez (p. ej. Python + TypeScript) declarando sus carpetas en `scopes.path_roots` dentro de `harness.config.yaml` (p. ej. `backend/`, `frontend/`).
+
 ---
 
 ## 🚦 Las puertas de calidad (*quality gates*)
@@ -250,7 +258,7 @@ Todas las capacidades del arnés están empaquetadas como ***skills* ejecutables
 | `/propose-change.md` | Crea una propuesta de cambio (delta OpenSpec) | `python .ai-harness/skills/propose-change/runner.py` |
 | `/consolidate-change.md` | Consolida y archiva un cambio aprobado | `python .ai-harness/skills/consolidate-change/runner.py` |
 | `/launch-app.md` | Arranca la aplicación según su stack | `python .ai-harness/skills/launch-app/runner.py` |
-| `/git-publish.md` | Publicación protegida en Git bajo demanda | `python .ai-harness/skills/git-publish/runner.py push` |
+| `/git-publish.md` | Publicación protegida en Git bajo demanda (bloquea archivos > 25 MB con `--max-file-mb`; admite `--tracked-only` y `--paths`) | `python .ai-harness/skills/git-publish/runner.py push` |
 | `/list-skills.md` | Inventario de capacidades registradas | Lee `.ai-harness/skills/registry.yaml` |
 
 ---

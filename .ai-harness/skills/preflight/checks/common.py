@@ -29,17 +29,67 @@ def find_project_root(start: Path) -> Path | None:
     return None
 
 
+_IGNORED_DIRS = {
+    ".dart_tool", "build", ".git", "node_modules", "dist",
+    ".next", ".expo", ".venv", "venv", "__pycache__", ".pytest_cache",
+    ".ai-harness", ".agents", ".clinerules", ".gemini", "tests", "test",
+}
+
+
+def configured_source_roots(root: Path) -> list[Path]:
+    """Devuelve las raíces de código configuradas en scopes.path_roots y raíces estándar."""
+    candidates: list[Path] = []
+    try:
+        from harness_config import load_config
+        cfg = load_config(root)
+        for raw in cfg.get("scopes", {}).get("path_roots", []) or []:
+            rel = str(raw).strip().strip("/")
+            if not rel:
+                continue
+            p = (root / rel).resolve()
+            if p.exists() and p.is_dir():
+                candidates.append(p)
+    except Exception:
+        pass
+
+    for alt in ("lib", "src", "app"):
+        p = (root / alt).resolve()
+        if p.exists() and p.is_dir():
+            candidates.append(p)
+
+    # Deduplicar preservando orden
+    unique: list[Path] = []
+    for c in candidates:
+        if c not in unique:
+            unique.append(c)
+    return unique
+
+
+def get_project_stacks(root: Path) -> list[StackType]:
+    """Detecta todos los stacks presentes en la raíz o en las raíces configuradas."""
+    search_dirs = [root, *configured_source_roots(root)]
+    found: list[StackType] = []
+
+    def _add(st: StackType) -> None:
+        if st not in found:
+            found.append(st)
+
+    for d in search_dirs:
+        if (d / "pubspec.yaml").exists():
+            _add("flutter")
+        if (d / "package.json").exists():
+            _add("node")
+        if (d / "pyproject.toml").exists() or (d / "setup.py").exists() or (d / "requirements.txt").exists():
+            _add("python")
+        if (d / "go.mod").exists():
+            _add("go")
+
+    return found or ["unknown"]
+
+
 def get_project_stack(root: Path) -> StackType:
-    """Detecta el stack del proyecto según los archivos de manifiesto presentes."""
-    if (root / "pubspec.yaml").exists():
-        return "flutter"
-    if (root / "package.json").exists():
-        return "node"
-    if (root / "pyproject.toml").exists() or (root / "requirements.txt").exists():
-        return "python"
-    if (root / "go.mod").exists():
-        return "go"
-    return "unknown"
+    """Devuelve el stack principal del proyecto."""
+    return get_project_stacks(root)[0]
 
 
 def project_name(root: Path) -> str:
@@ -92,53 +142,42 @@ def read_text(path: Path) -> str:
 
 
 def source_files(root: Path, relative: str | None = None) -> list[Path]:
-    """Devuelve archivos de código fuente según el stack del proyecto.
-    
+    """Devuelve archivos de código fuente según los stacks y raíces del proyecto.
+
     Excluye estrictamente herramientas del arnés (.ai-harness, .agents, .clinerules)
     para no confundir el tooling de gobernanza con el código fuente del producto.
     """
     if relative:
         base = root / relative
-        if not base.exists():
-            return []
+        bases = [base] if base.exists() else []
     else:
-        found_code_dir = False
-        for alt in ("lib", "src", "app"):
-            candidate = root / alt
-            if candidate.exists() and candidate.is_dir():
-                base = candidate
-                found_code_dir = True
-                break
-        if not found_code_dir:
-            return []
+        bases = configured_source_roots(root)
 
-    stack = get_project_stack(root)
-    extensions: set[str]
-    if stack in ("flutter", "dart"):
-        extensions = {".dart"}
-    elif stack == "node":
-        extensions = {".ts", ".tsx", ".js", ".jsx"}
-    elif stack == "python":
-        extensions = {".py"}
-    elif stack == "go":
-        extensions = {".go"}
-    else:
+    if not bases:
+        return []
+
+    stacks = get_project_stacks(root)
+    ext_map: dict[str, set[str]] = {
+        "flutter": {".dart"},
+        "dart": {".dart"},
+        "node": {".ts", ".tsx", ".js", ".jsx"},
+        "python": {".py"},
+        "go": {".go"},
+    }
+    extensions: set[str] = set()
+    for st in stacks:
+        extensions.update(ext_map.get(st, set()))
+    if not extensions:
         extensions = {".dart", ".ts", ".tsx", ".js", ".jsx", ".py", ".go"}
 
-    ignored_dirs = {
-        ".dart_tool", "build", ".git", "node_modules", "dist",
-        ".next", ".expo", ".venv", "venv", "__pycache__", ".pytest_cache",
-        ".ai-harness", ".agents", ".clinerules", ".gemini", "tests", "test"
-    }
-
-    files: list[Path] = []
-    for path in base.rglob("*"):
-        if not path.is_file() or path.suffix.lower() not in extensions:
-            continue
-        parts = set(path.parts)
-        if ignored_dirs.intersection(parts):
-            continue
-        files.append(path)
+    files: set[Path] = set()
+    for base in bases:
+        for path in base.rglob("*"):
+            if not path.is_file() or path.suffix.lower() not in extensions:
+                continue
+            if _IGNORED_DIRS.intersection(path.parts):
+                continue
+            files.add(path)
     return sorted(files)
 
 
@@ -152,8 +191,8 @@ def feature_of(path: Path, root: Path) -> str | None:
         relative = path.relative_to(root).as_posix()
     except ValueError:
         return None
-    # Soporta lib/features/<f>/, src/features/<f>/, features/<f>/, src/<f>/
-    match = re.match(r"(?:lib|src|app)?/?features/([a-z0-9_]+)/", relative)
+    # Soporta lib/features/<f>/, src/features/<f>/, <subproj>/features/<f>/, features/<f>/, lib|src|app/<f>/
+    match = re.search(r"(?:^|/)features/([a-z0-9_]+)/", relative)
     if match:
         return match.group(1)
     match_direct = re.match(r"(?:lib|src|app)/([a-z0-9_]+)/", relative)

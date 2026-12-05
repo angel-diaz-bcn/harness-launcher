@@ -211,6 +211,14 @@ python .ai-harness/skills/bootstrap-harness/runner.py --interactive
 ```
 *(Append `--dry-run` to preview generated files without writing to disk).*
 
+#### 4. Existing Repositories & Multi-Stack Monorepos (`--adopt`)
+When integrating the harness into an existing codebase:
+```bash
+python .ai-harness/skills/bootstrap-harness/runner.py --adopt --manifest .ai-harness/input/manifest.yaml
+```
+* **Safe mode (`--adopt`):** backs up a pre-existing `AGENTS.md` to `AGENTS.pre-harness.md`, preserves `README*`, merges `requirements.txt` and `.gitignore`/`.aiignore` idempotently, keeps an existing `origin` remote, preserves custom `docs/`, and keeps existing `scopes`/SDD modules. Re-running on an already initialized harness is blocked unless `--adopt` or `--force` is passed.
+* **Multi-stack / monorepos:** `preflight` detects and validates multiple stacks simultaneously (e.g. Python + TypeScript) by listing their folders in `scopes.path_roots` inside `harness.config.yaml` (e.g. `backend/`, `frontend/`).
+
 ---
 
 ## 🚦 Deterministic Quality Gates
@@ -251,7 +259,7 @@ All harness capabilities are packaged as executable Python skills and invocable 
 | `/propose-change.md` | Generates an isolated change proposal (OpenSpec delta) | `python .ai-harness/skills/propose-change/runner.py` |
 | `/consolidate-change.md` | Consolidates and archives an approved change proposal | `python .ai-harness/skills/consolidate-change/runner.py` |
 | `/launch-app.md` | Launches the application according to its configured stack | `python .ai-harness/skills/launch-app/runner.py` |
-| `/git-publish.md` | Runs quality gates and pushes to Git under explicit command | `python .ai-harness/skills/git-publish/runner.py push` |
+| `/git-publish.md` | Runs quality gates and pushes to Git under explicit command (blocks files > 25 MB via `--max-file-mb`; supports `--tracked-only` and `--paths`) | `python .ai-harness/skills/git-publish/runner.py push` |
 | `/list-skills.md` | Lists all active and available harness tools | Reads `.ai-harness/skills/registry.yaml` |
 
 ---
